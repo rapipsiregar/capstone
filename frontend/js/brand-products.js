@@ -90,7 +90,7 @@
     const pager = document.getElementById('productPager');
     const heading = document.getElementById('productListHeading');
     window.charmRouter.setCrumbs([{ label: 'Katalog', href: '#/' }, { label: f.brand || 'Brand' }]);
-    pager.innerHTML = '';
+    pager.replaceChildren();
 
     if (!f.brand) {
       banner.innerHTML = '<div><h1>Brand belum dipilih</h1></div>';
@@ -119,7 +119,7 @@
       pager.innerHTML = pagerHtml(data.page, data.total_pages, p => hrefFor(f, { page: p }));
     } catch (err) {
       renderFacets(f, null);
-      banner.innerHTML = '';
+      banner.replaceChildren();
       heading.textContent = '';
       const missing = err.status === 404;
       grid.innerHTML = missing

@@ -78,7 +78,7 @@
     const crumbs = [{ label: 'Katalog', href: '#/' }];
     if (brand) crumbs.push({ label: brand, href: brandHref(brand) });
     window.charmRouter.setCrumbs([...crumbs, { label: product || 'Produk' }]);
-    pager.innerHTML = '';
+    pager.replaceChildren();
 
     if (!product) {
       dossier.innerHTML = '<div><h1>Produk belum dipilih</h1></div>';
@@ -92,7 +92,7 @@
       const data = await charmFetch(`/catalog/reviews?product_name=${encodeURIComponent(product)}&page=${page}&limit=${PAGE_SIZE}`);
       const info = data.product_info || {};
       if (!data.total_reviews) {
-        dossier.innerHTML = '';
+        dossier.replaceChildren();
         feed.innerHTML = stateBox('empty', `Belum ada ulasan untuk "${product}"`, 'Produk ini tidak ditemukan di dataset ulasan. Pilih produk lain dari direktori brand.', 'Buka direktori brand', '#/');
         return;
       }
@@ -102,7 +102,7 @@
       feed.innerHTML = data.reviews.map(reviewCard).join('');
       pager.innerHTML = pagerHtml(data.page, data.total_pages, p => hrefFor(product, brand, p));
     } catch (err) {
-      dossier.innerHTML = '';
+      dossier.replaceChildren();
       feed.innerHTML = stateBox('error', `Gagal memuat ulasan (${err.message})`, 'Layanan API ulasan di port 8000 tidak dapat dijangkau.', 'Coba lagi', hrefFor(product, brand, page));
     }
   }

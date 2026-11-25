@@ -22,7 +22,7 @@ async function populateAllBrandsDropdown() {
   if (!select) return;
   try {
     const data = await fetchBrandAnalytics('ALL', 'ALL');
-    const brands = (data?.all_brands || []).slice().sort((a, b) => a.localeCompare(b));
+    const brands = (data?.all_brands || []).toSorted((a, b) => a.localeCompare(b));
     select.innerHTML = `<option value="ALL">Semua brand (${brands.length})</option>` +
       brands.map(b => `<option value="${window.charmUI.esc(b)}">${window.charmUI.esc(b)}</option>`).join('');
   } catch (e) {

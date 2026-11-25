@@ -113,7 +113,7 @@
     const countPill = document.getElementById('directoryCount');
     const pager = document.getElementById('brandPager');
     grid.innerHTML = stateBox('loading', 'Memuat direktori brand...', 'Mengambil brand, produk, dan jumlah ulasan dari dataset Female Daily.');
-    pager.innerHTML = '';
+    pager.replaceChildren();
 
     try {
       const data = await charmFetch(apiQuery(f));
