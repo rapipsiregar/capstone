@@ -2,7 +2,8 @@
 
 import pytest
 
-from tests.conftest import WIDTHS
+from backend.services.page_urls import brand_path
+from tests.conftest import WIDTHS, data_request
 
 BOXES = """sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => {
   const r = e.getBoundingClientRect();
@@ -25,7 +26,7 @@ def assert_whole_and_not_upscaled(img) -> None:
 
 @pytest.mark.parametrize("width", WIDTHS)
 def test_home_brand_logos_fill_a_card_wide_area(open_page, width) -> None:
-    page = open_page("#/", width)
+    page = open_page("/", width)
     areas, logos = page.evaluate(BOXES, ".brand-logo-area"), page.evaluate(BOXES, ".brand-logo")
     cards = page.evaluate(BOXES, ".brand-card")
     assert len(areas) == len(logos) == len(cards) == 5
@@ -52,7 +53,7 @@ LIST_PHOTO = {1440: (120, 150), 768: (120, 150), 390: (96, 120)}
 @pytest.mark.parametrize("width", WIDTHS)
 @pytest.mark.parametrize("brand", BRANDS)
 def test_product_list_photos_are_large_portraits(open_page, brand, width) -> None:
-    page = open_page(f"#/brand?name={brand}", width)
+    page = open_page(brand_path(brand), width)
     rows, photos = page.evaluate(BOXES, ".prod-row"), page.evaluate(BOXES, ".prod-row-thumb")
     assert rows and photos
     for photo in photos:
@@ -72,9 +73,9 @@ def test_missing_product_photo_keeps_the_same_frame(open_page, width) -> None:
             body = route.fetch().json()
             body["products"][0]["photo"] = None
             route.fulfill(json=body)
-        page.route("**/api/v1/products?*", handler)
+        page.route(data_request("products"), handler)
 
-    page = open_page("#/brand?name=Envygreen", width, before=drop_first_photo)
+    page = open_page("/envygreen/produk", width, before=drop_first_photo)
     empty = page.evaluate(BOXES, ".prod-thumb-empty")
     assert len(empty) == 1 and (round(empty[0]["w"]), round(empty[0]["h"])) == LIST_PHOTO[width]
     assert page.inner_text(".prod-thumb-empty") == "Foto belum tersedia"
@@ -83,8 +84,8 @@ def test_missing_product_photo_keeps_the_same_frame(open_page, width) -> None:
 
 def test_product_list_does_not_shift_while_photos_load(open_page) -> None:
     held = []
-    page = open_page("#/", 1440, before=lambda pg: pg.route("**/images/products/*", lambda route: held.append(route)))
-    page.evaluate("location.hash = '#/brand?name=Raiku%20Beauty'")
+    page = open_page("/", 1440, before=lambda pg: pg.route("**/images/products/*", lambda route: held.append(route)))
+    page.evaluate("CHARM.navigate('/raiku-beauty/produk')")
     page.wait_for_selector(".prod-row-thumb")
     page.wait_for_timeout(300)
     assert held, "photos were not held back"
@@ -92,5 +93,5 @@ def test_product_list_does_not_shift_while_photos_load(open_page) -> None:
     for route in held:
         route.continue_()
     page.unroute("**/images/products/*")
-    page.wait_for_function("[...document.querySelectorAll('.prod-row-thumb')].slice(0, 3).every(i => i.naturalWidth > 0)")
+    page.wait_for_function("() => [...document.querySelectorAll('.prod-row-thumb')].slice(0, 3).every(i => i.naturalWidth > 0)")
     assert page.evaluate(BOXES, ".prod-row") == before

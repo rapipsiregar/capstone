@@ -113,7 +113,7 @@ def run_benchmark() -> Dict[str, Any]:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    env = {**os.environ, "CUDA_VISIBLE_DEVICES": "-1"}
+    env = {**os.environ, "CUDA_VISIBLE_DEVICES": "-1", "APP_MODE": "development"}
     server = subprocess.Popen([sys._base_executable, "-c", SERVER_CODE, str(port)], env={**env, "PYTHONPATH": os.pathsep.join(["."] + sys.path[1:])})
     base, started = f"http://127.0.0.1:{port}/api/v1", time.perf_counter()
     try:

@@ -67,11 +67,13 @@ Kosmetik Halal/
 ├── backend/                        <-- Source Code Server API (Python)
 │   ├── main.py                     <-- Entrypoint Server FastAPI (REST API + Static Web UI)
 │   ├── config.py                   <-- Satu-satunya sumber path data & model (bisa di-override via .env)
-│   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
-│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service, aspect_summary, trust_summary, sentiment_summary, period_filter, catalog_inference, model_targets, indobert_training, indobert_evaluation, xai_targets, xai_fidelity, review_presenter
+│   ├── api/browser_protection.py   <-- Header penolak skrip asing & iframe (mode publik); sumber skrip/font baru wajib didaftarkan di sini
+│   ├── api/data_links.py           <-- Alamat data acak /x/... yang kedaluwarsa & batas permintaan (mode publik)
+│   ├── api/routes.py               <-- Endpoint tipis (/api/v1 & /docs hanya bila APP_MODE=development): health, page, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
+│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service, aspect_summary, trust_summary, sentiment_summary, period_filter, catalog_inference, model_targets, indobert_training, indobert_evaluation, xai_targets, xai_fidelity, review_presenter, page_urls
 ├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, infer_catalog.py, build_shap_cache.py, evaluate_explanations.py, gold_set_kappa.py, benchmark_efficiency.py, benchmark_low_ram.py, score_usability.py
-├── tests/                          <-- Test Suite pytest (TDD, 303 test)
-└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, product.css, dimension_chart.js, product_summary.js, product_sentiment.js, period_filter.js, review_words.js, detail_xai.js, favicon.svg, images/products/)
+├── tests/                          <-- Test Suite pytest (TDD, 368 test)
+└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, product.css, dimension_chart.js, product_summary.js, product_sentiment.js, period_filter.js, review_words.js, detail_xai.js, router.js, favicon.svg, images/products/)
 ```
 
 ## 4. Peran Eksekusi (Roles)

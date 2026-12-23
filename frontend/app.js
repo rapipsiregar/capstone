@@ -2,7 +2,6 @@
  * CHARM Level 1 (Homepage Brand Directory), Level 2 (Brand Products & Reviews),
  * and Accessible Add-Product Dialog Controller (<= 256 LOC).
  */
-const API_BASE = `${window.location.origin}/api/v1`;
 const homeState = { search: '', category: 'ALL', page: 1 };
 const brandState = { brand: '', search: '', category: 'ALL', sort: 'reviews', page: 1 };
 let homeReqSeq = 0, brandReqSeq = 0;
@@ -29,8 +28,27 @@ function renderAspectTags(tags) {
   return unique.map(t => `<span class="tag${t === 'Meragukan Halal' ? ' tag-lo' : ''}">${esc(t)}</span>`).join('');
 }
 
+// The server gives every page random data links that expire; an open page fetches new ones when needed.
+function readDataLinks(doc) {
+  const { links, expires_in } = JSON.parse(doc.querySelector('meta[name="data-links"]').content);
+  return { links, renewAt: Date.now() + (expires_in - 60) * 1000 };
+}
+let dataLinks = readDataLinks(document), renewing = null;
+function renewDataLinks() {
+  renewing = renewing || fetch('/').then(async res => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    dataLinks = readDataLinks(new DOMParser().parseFromString(await res.text(), 'text/html'));
+  }).finally(() => { renewing = null; });
+  return renewing;
+}
+
 async function apiGet(path) {
-  const res = await fetch(`${API_BASE}${path}`);
+  const [name, query] = path.slice(1).split('?');
+  const ask = () => fetch(`${dataLinks.links[name]}?${query}`);
+  if (Date.now() > dataLinks.renewAt) await renewDataLinks();
+  let res = await ask();
+  if (res.headers.has('X-Renew-Links')) { await renewDataLinks(); res = await ask(); }
+  if (res.status === 429) throw new Error('terlalu banyak permintaan, tunggu sebentar');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -88,7 +106,7 @@ async function loadHomeBrands() {
 
     meta.textContent = `Menampilkan ${fmt(data.brands.length)} dari ${fmt(data.total_brands)} UMKM Kosmetik Halal`;
     grid.innerHTML = data.brands.map((b, idx) => {
-      const href = `#/brand?name=${encodeURIComponent(b.brand_name)}`;
+      const href = window.CHARM.brandHref(b.brand_name);
       const cats = (b.top_categories && b.top_categories.length) ? b.top_categories.join(', ') : 'Kosmetik Halal';
       const logoHtml = b.logo
         ? `<img class="brand-logo" src="${esc(b.logo)}" alt="Logo ${esc(b.brand_name)}"${idx < 2 ? ' fetchpriority="high"' : ''}>`
@@ -138,7 +156,7 @@ async function loadBrandView() {
       renderPager('brandProductPager', 1, 0, '', () => {});
     } else {
       pBox.innerHTML = pr.products.map((p, idx) => {
-        const href = `#/product?brand=${encodeURIComponent(p.brand_name)}&product=${encodeURIComponent(p.product_name)}`;
+        const href = window.CHARM.productHref(p.brand_name, p.product_name);
         const domCnt = (p.trust_counts && p.trust_counts[p.dominant_trust]) || 0;
         const mediaHtml = p.photo
           ? `<img class="prod-row-thumb" src="${esc(p.photo)}" alt="${esc(p.product_name)}" width="120" height="150"${idx >= 3 ? ' loading="lazy"' : ''}>`
@@ -168,7 +186,7 @@ async function loadBrandView() {
 
     const revs = br.reviews || [];
     rBox.innerHTML = revs.length ? revs.map(r => {
-      const pHref = `#/product?brand=${encodeURIComponent(bName)}&product=${encodeURIComponent(r.product_name)}`;
+      const pHref = window.CHARM.productHref(bName, r.product_name);
       const skin = cleanSkinType(r.skin_type ?? r.skin_profile);
       return `<article class="review-card">
         <div class="review-meta">
@@ -209,4 +227,4 @@ function initDialogAndForms() {
   });
 }
 
-window.CHARM = { API_BASE, homeState, brandState, esc, fmt, fmtPct, trustTagClass, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager, loadHomeBrands, loadBrandView, initDialogAndForms };
+window.CHARM = { homeState, brandState, esc, fmt, fmtPct, trustTagClass, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager, loadHomeBrands, loadBrandView, initDialogAndForms };

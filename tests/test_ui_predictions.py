@@ -4,11 +4,11 @@ import re
 
 import pytest
 
-from tests.conftest import WIDTHS
+from tests.conftest import WIDTHS, data_request
 from tests.test_ui_media import assert_no_overflow_or_errors
 
-PRODUCT = "#/product?brand=Raiku%20Beauty&product=Pressed%20Powder"
-BRAND = "#/brand?name=Kleveru%20Organics"
+PRODUCT = "/raiku-beauty/produk/pressed-powder-review"
+BRAND = "/kleveru-organics/produk"
 NO_TRUST = {"trust_counts": {"High Trust": 0, "Moderate Trust": 0, "Low Trust": 0}, "dominant_trust": None,
             "analyzed_reviews": 0, "high_trust_pct": None, "moderate_trust_pct": None, "low_trust_pct": None}
 
@@ -32,7 +32,7 @@ def test_product_without_predictions_is_not_shown_as_high_trust(open_page) -> No
             for review in body["reviews"]:
                 review.update(trust_label=None, xai_summary="", top_high_words=[], top_low_words=[])
             route.fulfill(json=body)
-        page.route("**/api/v1/product-detail?*", handler)
+        page.route(data_request("product-detail"), handler)
 
     page = open_page(PRODUCT, 390, before=drop_predictions)
     page.wait_for_selector(".review-card")
@@ -50,7 +50,7 @@ def test_dimension_chart_tells_how_many_reviews_have_no_clear_direction(open_pag
             body = route.fetch().json()
             body["product_info"]["trust_dimensions"][0]["undirected_count"] = 4
             route.fulfill(json=body)
-        page.route("**/api/v1/product-detail?*", handler)
+        page.route(data_request("product-detail"), handler)
 
     page = open_page(PRODUCT, 390, before=add_undirected)
     page.wait_for_selector(".dim-col")

@@ -16,7 +16,7 @@ Aplikasi **NLP** berbasis **IndoBERT** (`indobenchmark/indobert-base-p1`) dan **
    - **Di dashboard:** proporsi kepercayaan, sentimen, dan jumlah aspek berasal dari prediksi model yang disimpan di katalog (`19.485 / 19.485` ulasan). Aturan teks menentukan arah positif atau keluhan tiap aspek serta jumlah ulasan yang membahas Halal dan BPOM.
 2. **XAI tunggal (`PartitionSHAP`)** untuk ketiga model, dengan cache terpisah per model. Kolom terakhir tabel membandingkan penurunan keyakinan saat 5 kata terpenting dihapus dengan saat kata acak sejumlah yang sama dihapus, pada `400` ulasan uji acak.
 3. **Deteksi kalimat Halal kontekstual & ekstraksi klausa 7 aspek komunikasi**: menyorot kalimat utuh yang membahas status/sertifikasi/kenyamanan ibadah tanpa menyamaratakan pujian umum (*"bagus"*, *"ori"*) atau kiasan (*"susuk halal"*), serta memecah klausa kontras untuk memetakan **7 Aspek Komunikasi ke 3 Dimensi Kepercayaan Publik** (Tabel 3.1 CD-3: `Kualitas dan keamanan produk` [`Kualitas`, `Keamanan`, `BPOM`]; `Integritas klaim kehalalan` [`Kehalalan`, `Sertifikasi Halal`, `Klaim Produk`]; `Transparansi dan responsivitas` [`Transparansi Informasi`]) dengan pemisahan arah `Kepercayaan tinggi` vs `Ragu atau keluhan` terdeduplikasi per ulasan (`./backend/services/communication_aspects.py`).
-4. **Alur Web UI 3 Tingkat Bahasa UMKM**: Tingkat 1 (`#/` Direktori 5 Brand UMKM), Tingkat 2 (`#/brand?name=...` Daftar Produk & Penjelasan Kepercayaan + Cuplikan Ulasan Brand dengan tag aspek), dan Tingkat 3 (`#/product?...` 2 Panel Konklusi Kepercayaan & Halal/BPOM + Panel `Grafik Tiga Dimensi Kepercayaan` & Sub-Ringkasan 7 Aspek + Daftar Ulasan Bersorotan dengan tag aspek), bebas istilah teknis ML/XAI.
+4. **Alur Web UI 3 Tingkat Bahasa UMKM**: Tingkat 1 (`/` Direktori 5 Brand UMKM), Tingkat 2 (`/{brand}/produk` Daftar Produk & Penjelasan Kepercayaan + Cuplikan Ulasan Brand dengan tag aspek), dan Tingkat 3 (`/{brand}/produk/{produk}-review` 2 Panel Konklusi Kepercayaan & Halal/BPOM + Panel `Grafik Tiga Dimensi Kepercayaan` & Sub-Ringkasan 7 Aspek + Daftar Ulasan Bersorotan dengan tag aspek), bebas istilah teknis ML/XAI.
 
 Daftar fitur lengkap: [`docs/feature-list.md`](./docs/feature-list.md).
 
@@ -26,10 +26,12 @@ Kosmetik Halal/
 ├── .agents/                            # Aturan & 12 skill AI agent (.claude/skills = junction)
 ├── backend/
 │   ├── __init__.py
-│   ├── main.py                         # Server FastAPI (REST API /api/v1 + Web UI statis)
+│   ├── main.py                         # Server FastAPI: mode publik (bawaan) atau development
 │   ├── config.py                       # Satu-satunya sumber path data/used/ & models/ (membaca .env)
 │   ├── api/
-│   │   └── routes.py                   # Endpoint /api/v1: health, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
+│   │   ├── browser_protection.py       # Aturan browser: tolak skrip asing & penempelan di situs lain
+│   │   ├── data_links.py               # Alamat data acak /x/... yang kedaluwarsa & batas permintaan
+│   │   └── routes.py                   # Data halaman & endpoint khusus pengembangan: health, page, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
 │   └── services/
 │       ├── __init__.py
 │       ├── aspect_lexicon.py           # Pemetaan baku Tabel 3.1 & leksikon regex 7 aspek komunikasi
@@ -46,6 +48,7 @@ Kosmetik Halal/
 │       ├── preprocessor.py             # Cleaning teks, emotikon -> kata, typo & slang
 │       ├── halal_detector.py           # Deteksi kalimat Halal, BPOM, & isu keamanan kontekstual
 │       ├── product_detail_service.py   # Perakitan detail produk Tingkat 3 & penyimpanan POST /products
+│       ├── page_urls.py                # Alamat /{brand}/produk/{produk}-review dari nama katalog
 │       ├── review_presenter.py         # Nama tersamar, jenis kulit, & sorotan teks ulasan
 │       ├── trust_annotator.py          # Rubrik label 3 kelas Trust
 │       ├── model_targets.py            # Label, folder, & ambang ketiga model
@@ -89,7 +92,8 @@ Kosmetik Halal/
 │   ├── period_filter.js                # Pilihan periode & status periode kosong
 │   ├── review_words.js                 # Kata penentu sentimen & aspek per ulasan
 │   ├── dimension_chart.js              # Perender Grafik Tiga Dimensi Kepercayaan & Sub-Ringkasan 7 Aspek
-│   ├── detail_xai.js                   # Routing hash & Tingkat 3 (Konklusi Produk + Daftar Ulasan)
+│   ├── detail_xai.js                   # Tingkat 3 (Konklusi Produk + Daftar Ulasan)
+│   ├── router.js                       # Alamat halaman, riwayat browser, & pengalihan tautan lama #/
 │   ├── favicon.svg
 │   └── images/products/                # Direktori packshot resmi terverifikasi
 ├── models/
@@ -112,7 +116,7 @@ Kosmetik Halal/
 │   ├── benchmark_low_ram.py            # RAM puncak & waktu respons tanpa GPU
 │   ├── gold_set_kappa.py               # Validasi Gold Set buta 120 ulasan & evaluator Cohen's kappa
 │   └── benchmark_efficiency.py         # Benchmark efisiensi waktu sistem CHARM vs pembacaan manual UMKM
-├── tests/                              # Suite pytest (TDD, 303 test)
+├── tests/                              # Suite pytest (TDD, 368 test)
 ├── .env.example                        # Template konfigurasi data/used/; salin menjadi .env (diabaikan git)
 ├── .gitignore
 ├── AGENTS.md                           # Aturan main & peran eksekusi AI agent
@@ -165,7 +169,19 @@ Copy-Item .env.example .env        # mengarah otomatis ke data/used/...; isi FD_
 # Sekali saja: browser untuk verifikasi UI (AGENTS.md §8, skill playwright)
 .\.venv\Scripts\python.exe -m playwright install chromium
 ```
-Dokumentasi API interaktif tersedia di `http://127.0.0.1:8000/docs`.
+
+### Mode publik dan mode pengembangan
+Secara bawaan server berjalan dalam **mode publik**: yang terbuka hanya halaman web, file tampilannya, dan alamat data acak `/x/...` yang berlaku 30 menit. `/docs`, `/redoc`, `/openapi.json`, `/api/v1`, dan tambah produk tidak dipasang. Untuk menyalakannya di laptop:
+```powershell
+$env:APP_MODE = "development"; .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+Dokumentasi API lalu tersedia di `http://127.0.0.1:8000/docs`.
+
+### Catatan hosting
+- Jangan isi `APP_MODE=development` di server online. Pakai HTTPS.
+- Bila ada proxy di depan server (Nginx, Cloudflare, atau proxy penyedia hosting), jalankan Uvicorn dengan `--proxy-headers --forwarded-allow-ips <alamat proxy>`. Tanpa itu semua pengunjung dihitung sebagai satu orang dan cepat terkena batas `RATE_LIMIT_PER_MINUTE`.
+- Bila memakai `--workers` lebih dari satu, isi `DATA_LINK_SECRET` dengan teks acak yang sama untuk semua proses; batas permintaan dihitung per proses.
+- Produk atau ulasan baru ditambahkan di laptop, lalu versi datanya diunggah ke hosting.
 
 ## Dokumen Proyek
 | Dokumen | Isi |

@@ -37,4 +37,9 @@ SHAP_CACHE_PATH: str = os.environ.get("SHAP_CACHE_PATH", os.path.join("models", 
 SENTIMENT_SHAP_CACHE_PATH: str = os.path.join("models", "shap_cache_sentiment.json")
 ASPECT_SHAP_CACHE_PATH: str = os.path.join("models", "shap_cache_aspect.json")
 EVAL_METRICS_PATH: str = os.environ.get("EVAL_METRICS_PATH", os.path.join("models", "evaluation_metrics.json"))
+
+PUBLIC_MODE: bool = os.environ.get("APP_MODE", "").strip().lower() != "development"  # a missing or misspelled value stays closed
+DATA_LINK_MINUTES: int = int(os.environ.get("DATA_LINK_MINUTES") or 30)
+DATA_LINK_SECRET: str = os.environ.get("DATA_LINK_SECRET", "")
+RATE_LIMIT_PER_MINUTE: int = int(os.environ.get("RATE_LIMIT_PER_MINUTE") or 120)
 USABILITY_DIR: str = os.path.join("docs", "usabilitas")

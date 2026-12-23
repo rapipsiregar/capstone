@@ -26,7 +26,7 @@ def test_umkm_ui_has_three_level_flow_and_zero_technical_jargon():
 
     fe_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend"
     banned = ("partitionshap", "indobert", "focal loss", "confusion matrix", "macro f1")
-    fe_files = [n for n in ("index.html", "app.js", "dimension_chart.js", "detail_xai.js", "product_summary.js") if (fe_dir / n).exists()]
+    fe_files = [n for n in ("index.html", "app.js", "dimension_chart.js", "detail_xai.js", "product_summary.js", "router.js") if (fe_dir / n).exists()]
     for name in fe_files:
         content = (fe_dir / name).read_text(encoding="utf-8")
         visible = re.sub(r"<!--.*?-->|/\*.*?\*/|//[^\n]*", "", content, flags=re.DOTALL)
@@ -87,7 +87,7 @@ def test_pages_1_2_3_copy_dropdown_styles_and_rating_removal() -> None:
     # Pages 1 checks
     assert "Klik kartu brand untuk membuka daftar produknya" not in html
     assert "<h1>Brand UMKM Kosmetik Halal</h1>" in html
-    assert "<h1>Brand UMKM Kosmetik Halal</h1>" in detail_js
+    assert "<h1>Brand UMKM Kosmetik Halal</h1>" in (fe_dir / "router.js").read_text(encoding="utf-8")
     assert "brand kosmetik lokal Indonesia yang tercatat di data" not in app_js
     assert "UMKM Kosmetik Halal" in app_js
     assert "${fmt(data.brands.length)} dari ${fmt(data.total_brands)} UMKM Kosmetik Halal" in app_js

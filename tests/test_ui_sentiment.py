@@ -7,11 +7,13 @@ from urllib.request import urlopen
 
 import pytest
 
-from tests.conftest import WIDTHS
+from backend.services.page_urls import product_path
+
+from tests.conftest import WIDTHS, data_request, data_url
 from tests.test_ui_media import BOXES, assert_no_overflow_or_errors
 
 BRAND, PRODUCT = "Raiku Beauty", "Pressed Powder"
-ROUTE = f"#/product?brand={quote(BRAND)}&product={quote(PRODUCT)}"
+ROUTE = product_path(BRAND, PRODUCT)
 
 
 def _comma(value: float) -> str:
@@ -21,7 +23,7 @@ def _comma(value: float) -> str:
 
 @pytest.mark.parametrize("width", WIDTHS)
 def test_panel_shows_exactly_what_the_api_reports(open_page, live_url, width) -> None:
-    with urlopen(f"{live_url}api/v1/product-detail?brand={quote(BRAND)}&product={quote(PRODUCT)}") as res:
+    with urlopen(f"{data_url(live_url, 'product-detail')}?brand={quote(BRAND)}&product={quote(PRODUCT)}") as res:
         body = json.load(res)
     info = body["product_info"]
     page = open_page(ROUTE, width)
@@ -50,7 +52,7 @@ def test_missing_sentiment_is_said_openly(open_page) -> None:
             for review in body["reviews"]:
                 review.update(confidence=None, sentiment_label=None, sentiment_confidence=None)
             route.fulfill(json=body)
-        page.route("**/api/v1/product-detail?*", handler)
+        page.route(data_request("product-detail"), handler)
 
     page = open_page(ROUTE, 390, before=drop)
     page.wait_for_selector("#sentimentPanel")

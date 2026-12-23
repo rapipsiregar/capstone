@@ -6,7 +6,6 @@ Thin FastAPI handlers delegating business logic to backend/services/ (<= 256 LOC
 from datetime import date
 import json
 import os
-import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -17,6 +16,7 @@ from pydantic import BaseModel, Field
 from backend import config
 from backend.services.catalog_queries import query_brand_sample_reviews, query_brands_directory, query_products_list
 from backend.services.indobert_model import DEFAULT_MODEL_DIR
+from backend.services.page_urls import require_page, slugify
 from backend.services.product_detail_service import append_new_product_reviews, build_product_detail_response
 from backend.services.trust_summary import familiar_words, summarize_trust
 from backend.services.dataset_builder import CATALOG_COLUMNS
@@ -24,7 +24,7 @@ from backend.services.umkm_advisor import generate_product_umkm_advice
 from backend.services.xai_explainer import SHAP_CACHE_PATH, aggregate_shap_drivers
 from backend.services.xai_targets import explain_catalog_review
 
-router = APIRouter(prefix="/api/v1", tags=["CHARM API"])
+page_data_router, router = APIRouter(tags=["Data halaman"]), APIRouter(tags=["Khusus pengembangan"])  # the public server leaves out the second
 CATALOG_CSV_PATH, RAW_CSV_PATH = config.CATALOG_CSV_PATH, config.RAW_CSV_PATH
 SHAP_CACHE_FILE, EVAL_METRICS_PATH = SHAP_CACHE_PATH, config.EVAL_METRICS_PATH
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -67,13 +67,13 @@ def reload_catalog_cache() -> pd.DataFrame:
 
 def resolve_photo(brand: str, product: str) -> Optional[str]:
     """Returns relative URL for verified packshot photo (.jpg/.png/.webp) if available on disk."""
-    slug = re.sub(r"[^a-z0-9]+", "-", f"{brand}-{product}".lower()).strip("-")
+    slug = slugify(f"{brand}-{product}")
     return next((f"./images/products/{slug}{e}" for e in (".jpg", ".png", ".webp") if os.path.exists(os.path.join(PHOTO_DIR, f"{slug}{e}"))), None)
 
 
 def resolve_brand_logo(brand: str) -> Optional[str]:
     """Returns relative URL for verified official brand logo/wordmark if available on disk."""
-    slug = re.sub(r"[^a-z0-9]+", "-", str(brand or "").lower()).strip("-")
+    slug = slugify(brand)
     return next((f"./images/brands/{slug}{e}" for e in (".svg", ".png", ".jpg", ".webp") if os.path.exists(os.path.join(BRAND_LOGO_DIR, f"{slug}{e}"))), None)
 
 
@@ -87,13 +87,19 @@ def _apply_scope(df: pd.DataFrame, brand: Optional[str], category: Optional[str]
     return sub[sub["ada_kalimat_halal"].fillna(False).astype(bool)] if (halal_only and "ada_kalimat_halal" in sub.columns) else sub
 
 
-@router.get("/brands")
+@page_data_router.get("/page")
+def get_page(path: str = Query(..., min_length=1, max_length=300)) -> Dict[str, Any]:
+    """Names the brand and product behind a page address such as /raiku-beauty/produk/pressed-powder-review."""
+    return require_page(get_catalog_df(), path)
+
+
+@page_data_router.get("/brands")
 def list_brands(search: str = Query(""), category: Optional[str] = Query(None), page: int = Query(1, ge=1), limit: int = Query(15, ge=1, le=100)) -> Dict[str, Any]:
     """Level 1 Homepage endpoint: general list of local brands in the dataset."""
     return query_brands_directory(get_catalog_df(), search=search, category=category, page=page, limit=limit, resolve_brand_logo_fn=resolve_brand_logo)
 
 
-@router.get("/brand-reviews")
+@page_data_router.get("/brand-reviews")
 def list_brand_reviews(brand: str = Query(..., min_length=1), limit: int = Query(4, ge=1, le=20)) -> Dict[str, Any]:
     """Level 2 Brand page endpoint: sample highlighted consumer reviews across a brand's products."""
     return query_brand_sample_reviews(get_catalog_df(), brand=brand, model_dir=MODEL_DIR_PATH, shap_cache_file=SHAP_CACHE_FILE, limit=limit)
@@ -126,7 +132,7 @@ def get_overview(brand: Optional[str] = Query(None), category: Optional[str] = Q
     }
 
 
-@router.get("/products")
+@page_data_router.get("/products")
 def list_products(
     brand: Optional[str] = Query(None), category: Optional[str] = Query(None), search: str = Query(""),
     halal_only: bool = Query(False), low_trust_only: bool = Query(False), sort: str = Query("reviews"),
@@ -141,7 +147,7 @@ def list_products(
     return query_products_list(sub, brand_df, SHAP_CACHE_FILE, resolve_photo, halal_only=halal_only, low_trust_only=low_trust_only, sort=sort, page=page, limit=limit, vocabulary=familiar_words(full_df))
 
 
-@router.get("/product-detail")
+@page_data_router.get("/product-detail")
 def get_product_detail(
     product: str = Query(..., min_length=1), brand: Optional[str] = Query(None), trust_filter: Optional[str] = Query(None),
     halal_only: bool = Query(False), claim_only: bool = Query(False), page: int = Query(1, ge=1), limit: int = Query(8, ge=1, le=50),
@@ -155,7 +161,7 @@ def get_product_detail(
     )
 
 
-@router.get("/review-words")
+@page_data_router.get("/review-words")
 def get_review_words(review_id: str = Query(..., min_length=32, max_length=32)) -> Dict[str, Any]:
     """Level 3 review card endpoint: deciding words of the predicted sentiment and of each detected aspect."""
     return explain_catalog_review(get_catalog_df(), review_id)

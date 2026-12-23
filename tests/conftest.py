@@ -1,24 +1,44 @@
 """Shared live-server and real-browser fixtures for UI layout tests (AGENTS.md §8)."""
 
+from functools import lru_cache
+import os
 import socket
 import threading
 import time
+from urllib.parse import urlsplit
 
 import pytest
+
+os.environ["APP_MODE"] = "development"  # TestClient tests use /api/v1; the browser tests below use the public app
 
 WIDTHS = {1440: 900, 768: 1024, 390: 844}
 
 
+@lru_cache(maxsize=None)
+def data_request(name: str):
+    """Returns a matcher for page.route() that recognises the random links of one kind of data."""
+    from backend.api.data_links import resolve_link
+
+    return lambda url: resolve_link(urlsplit(url).path) == name
+
+
+def data_url(live_url: str, name: str) -> str:
+    """Returns a fresh full address for one kind of data."""
+    from backend.api.data_links import issue_links
+
+    return live_url.rstrip("/") + issue_links()["links"][name]
+
+
 @pytest.fixture(scope="session")
 def live_url():
-    """Serves the real app and data/used/ catalog on a free local port."""
+    """Serves the real public app and data/used/ catalog on a free local port."""
     import uvicorn
-    from backend.main import app
+    from backend.main import create_app
 
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+    server = uvicorn.Server(uvicorn.Config(create_app(public=True, rate_limit=100_000), host="127.0.0.1", port=port, log_level="error"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     while not server.started:
@@ -58,7 +78,7 @@ def open_page(browser, live_url):
         page.on("console", lambda msg: record_own_error(page, msg))
         if before:
             before(page)
-        page.goto(live_url + route)
+        page.goto(live_url + route.lstrip("/"))
         page.wait_for_load_state("networkidle")
         pages.append(page)
         return page

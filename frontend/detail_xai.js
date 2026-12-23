@@ -1,6 +1,6 @@
 /**
  * CHARM Level 3 Product Detail (Top Trust Conclusion + Halal/BPOM Conclusion +
- * Bottom Per-Review Trust Determiners) & 3-Level Hash Router (<= 256 LOC).
+ * Bottom Per-Review Trust Determiners) (<= 256 LOC).
  */
 (function () {
   const detailState = { brand: '', product: '', trust: '', claimOnly: false, year: '', page: 1 };
@@ -34,8 +34,7 @@
     document.getElementById('productDimensionsPanel').hidden = false;
 
     document.getElementById('crumbProdBrandLink').textContent = detailState.brand || 'Brand';
-    document.getElementById('crumbProdBrandLink').href = detailState.brand
-      ? `#/brand?name=${encodeURIComponent(detailState.brand)}` : '#/';
+    document.getElementById('crumbProdBrandLink').href = window.CHARM.brandHref(detailState.brand);
     document.getElementById('crumbProdName').textContent = detailState.product;
 
     window.CHARM.renderProductDimensionsLoading();
@@ -52,9 +51,8 @@
       if (reqId !== detailReqSeq) return;
       const info = data.product_info;
 
-      const brandHref = `#/brand?name=${encodeURIComponent(info.brand_name)}`;
       document.getElementById('crumbProdBrandLink').textContent = info.brand_name;
-      document.getElementById('crumbProdBrandLink').href = brandHref;
+      document.getElementById('crumbProdBrandLink').href = window.CHARM.brandHref(info.brand_name);
       document.getElementById('crumbProdName').textContent = info.product_name;
       document.title = `${info.product_name} (${info.brand_name}) | CHARM`;
 
@@ -106,50 +104,18 @@
     }
   }
 
-  function route() {
-    const hash = window.location.hash || '#/';
-    const vHome = document.getElementById('viewHome');
-    const vBrand = document.getElementById('viewBrand');
-    const vProd = document.getElementById('viewProduct');
-    const homeSlot = document.getElementById('homeTitleSlot');
-    const brandSlot = document.getElementById('brandTitleSlot');
-    const prodHdr = document.getElementById('productHeader');
-
-    if (hash.startsWith('#/product?')) {
-      homeSlot.innerHTML = ''; brandSlot.innerHTML = '';
-      const params = new URLSearchParams(hash.slice('#/product?'.length));
-      const nextBrand = params.get('brand') || '';
-      const nextProd = params.get('product') || '';
-      if (detailState.brand !== nextBrand || detailState.product !== nextProd) {
-        Object.assign(detailState, { brand: nextBrand, product: nextProd, trust: '', claimOnly: false, year: '', page: 1 });
-        window.CHARM.fillPeriodOptions([], '');
-        document.getElementById('selDetailTrust').value = '';
-        document.getElementById('chkDetailClaim').checked = false;
-      }
-      window.CHARM.resetProductSummary(nextProd);
-      vHome.hidden = true; vBrand.hidden = true; vProd.hidden = false;
-      window.scrollTo(0, 0);
-      loadProductDetail();
-    } else if (hash.startsWith('#/brand?')) {
-      homeSlot.innerHTML = ''; prodHdr.innerHTML = '';
-      const params = new URLSearchParams(hash.slice('#/brand?'.length));
-      const bName = params.get('name') || '';
-      if (window.CHARM.brandState.brand !== bName) {
-        Object.assign(window.CHARM.brandState, { brand: bName, search: '', category: 'ALL', sort: 'reviews', page: 1 });
-        document.getElementById('brandFilterForm').reset();
-      }
-      vHome.hidden = true; vBrand.hidden = false; vProd.hidden = true;
-      document.title = `${bName || 'Brand'} | CHARM`;
-      window.scrollTo(0, 0);
-      window.CHARM.loadBrandView();
-    } else {
-      brandSlot.innerHTML = ''; prodHdr.innerHTML = '';
-      homeSlot.innerHTML = '<h1>Brand UMKM Kosmetik Halal</h1>';
-      document.title = 'CHARM | Brand UMKM Kosmetik Halal';
-      vHome.hidden = false; vBrand.hidden = true; vProd.hidden = true;
-      window.CHARM.loadHomeBrands();
+  function openProduct(brand, product) {
+    if (detailState.brand !== brand || detailState.product !== product) {
+      Object.assign(detailState, { brand, product, trust: '', claimOnly: false, year: '', page: 1 });
+      window.CHARM.fillPeriodOptions([], '');
+      document.getElementById('selDetailTrust').value = '';
+      document.getElementById('chkDetailClaim').checked = false;
     }
+    window.CHARM.resetProductSummary(product);
+    loadProductDetail();
   }
+
+  window.CHARM = Object.assign(window.CHARM || {}, { openProduct });
 
   document.addEventListener('DOMContentLoaded', () => {
     window.CHARM.initDialogAndForms();
@@ -167,7 +133,5 @@
       detailState.page = 1;
       loadProductDetail();
     });
-    window.addEventListener('hashchange', route);
-    route();
   });
 })();

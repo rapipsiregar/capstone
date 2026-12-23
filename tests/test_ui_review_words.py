@@ -2,10 +2,10 @@
 
 import pytest
 
-from tests.conftest import WIDTHS
+from tests.conftest import WIDTHS, data_request
 from tests.test_ui_media import assert_no_overflow_or_errors
 
-ROUTE = "#/product?brand=Raiku%20Beauty&product=Pressed%20Powder"
+ROUTE = "/raiku-beauty/produk/pressed-powder-review"
 ANSWER = {"status": "success", "review_id": "x", "explanations": [
     {"target": "sentiment", "label": "Positif", "confidence": 0.98, "strengthens": ["cerah", "lembut"], "weakens": ["lengket"]},
     {"target": "aspect", "label": "Kualitas", "confidence": 0.9, "strengthens": ["halus"], "weakens": []},
@@ -20,7 +20,7 @@ def test_words_load_only_when_the_reader_opens_them(open_page, width) -> None:
         asked.append(route.request.url)
         route.fulfill(json=ANSWER)
 
-    page = open_page(ROUTE, width, before=lambda p: p.route("**/api/v1/review-words?*", answer))
+    page = open_page(ROUTE, width, before=lambda p: p.route(data_request("review-words"), answer))
     page.wait_for_selector(".review-card details.word-details")
     assert asked == []
     first = page.locator(".review-card details.word-details").first
@@ -36,19 +36,19 @@ def test_words_load_only_when_the_reader_opens_them(open_page, width) -> None:
 
 
 def test_words_error_can_be_retried(open_page) -> None:
-    page = open_page(ROUTE, 390, before=lambda p: p.route("**/api/v1/review-words?*", lambda r: r.abort()))
+    page = open_page(ROUTE, 390, before=lambda p: p.route(data_request("review-words"), lambda r: r.abort()))
     first = page.locator(".review-card details.word-details").first
     first.locator("summary").click()
     first.locator("button").wait_for()
-    page.unroute("**/api/v1/review-words?*")
-    page.route("**/api/v1/review-words?*", lambda r: r.fulfill(json=ANSWER))
+    page.unroute(data_request("review-words"))
+    page.route(data_request("review-words"), lambda r: r.fulfill(json=ANSWER))
     first.locator("button").click()
     first.locator("table").wait_for()
 
 
 def test_review_without_detected_aspect_says_so(open_page) -> None:
     only = {**ANSWER, "explanations": ANSWER["explanations"][:1]}
-    page = open_page(ROUTE, 390, before=lambda p: p.route("**/api/v1/review-words?*", lambda r: r.fulfill(json=only)))
+    page = open_page(ROUTE, 390, before=lambda p: p.route(data_request("review-words"), lambda r: r.fulfill(json=only)))
     first = page.locator(".review-card details.word-details").first
     first.locator("summary").click()
     first.locator("table").wait_for()

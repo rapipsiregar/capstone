@@ -2,12 +2,12 @@
 
 import pytest
 
-from tests.conftest import WIDTHS
+from tests.conftest import WIDTHS, data_request
 from tests.test_ui_media import BOXES, assert_no_overflow_or_errors, assert_whole_and_not_upscaled
 
 DETAIL_PHOTO = {1440: (240, 300), 768: (200, 250), 390: (160, 200)}
-SMALLEST = "#/product?brand=Envygreen&product=Bounce%20Glow%20Overnight%20Mask"
-LARGE = "#/product?brand=Raiku%20Beauty&product=Pressed%20Powder"
+SMALLEST = "/envygreen/produk/bounce-glow-overnight-mask-review"
+LARGE = "/raiku-beauty/produk/pressed-powder-review"
 
 
 @pytest.mark.parametrize("width", WIDTHS)
@@ -35,7 +35,7 @@ def test_product_without_photo_uses_the_full_panel_width(open_page, width) -> No
             body = route.fetch().json()
             body["product_info"]["photo"] = None
             route.fulfill(json=body)
-        page.route("**/api/v1/product-detail?*", handler)
+        page.route(data_request("product-detail"), handler)
 
     page = open_page(LARGE, width, before=drop_photo)
     page.wait_for_selector(".product-verdict")
@@ -49,25 +49,25 @@ def test_product_without_photo_uses_the_full_panel_width(open_page, width) -> No
 def test_product_filters_pager_and_breadcrumb_work(open_page) -> None:
     page = open_page(LARGE, 768)
     page.select_option("#selDetailTrust", "Low Trust")
-    page.wait_for_function("[...document.querySelectorAll('#reviewList .review-card')].length > 0 && document.querySelector('#reviewPager').hidden")
+    page.wait_for_function("() => [...document.querySelectorAll('#reviewList .review-card')].length > 0 && document.querySelector('#reviewPager').hidden")
     page.select_option("#selDetailTrust", "")
     page.wait_for_selector("#reviewPager button[data-pg='2']")
     page.click("#reviewPager button[data-pg='2']")
     page.wait_for_selector("text=Halaman 2 dari")
     page.check("#chkDetailClaim")
-    page.wait_for_function("document.querySelector('#productReviewsHeading').textContent.includes('(8 Ulasan)') || document.querySelectorAll('#reviewList .review-card').length <= 8")
+    page.wait_for_function("() => document.querySelector('#productReviewsHeading').textContent.includes('(8 Ulasan)') || document.querySelectorAll('#reviewList .review-card').length <= 8")
     page.click("#crumbProdBrandLink")
-    page.wait_for_function("location.hash.startsWith('#/brand?name=Raiku')")
+    page.wait_for_function("() => location.pathname === '/raiku-beauty/produk'")
     assert page.errors == []
 
 
 def test_product_error_state_shows_no_stale_conclusion_and_can_retry(open_page) -> None:
     page = open_page(SMALLEST, 390)
     page.wait_for_selector(".product-verdict")
-    page.route("**/api/v1/product-detail?*", lambda route: route.abort())
-    page.evaluate("location.hash = '#/product?brand=Raiku%20Beauty&product=Pressed%20Powder'")
+    page.route(data_request("product-detail"), lambda route: route.abort())
+    page.evaluate("CHARM.navigate('/raiku-beauty/produk/pressed-powder-review')")
     page.wait_for_selector("#btnRetryProd")
     assert page.locator(".product-verdict").count() == 0
-    page.unroute("**/api/v1/product-detail?*")
+    page.unroute(data_request("product-detail"))
     page.click("#btnRetryProd")
     page.wait_for_selector(".product-verdict")

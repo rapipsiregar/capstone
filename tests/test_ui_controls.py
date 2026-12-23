@@ -13,7 +13,7 @@ SELECTS = """() => [...document.querySelectorAll('select')].filter(e => e.offset
 
 
 @pytest.mark.parametrize("width", WIDTHS)
-@pytest.mark.parametrize("route", ["#/", "#/brand?name=Envygreen", "#/product?brand=Envygreen&product=Comedo%20Mask"])
+@pytest.mark.parametrize("route", ["/", "/envygreen/produk", "/envygreen/produk/comedo-mask-review"])
 def test_dropdown_arrow_sits_as_far_from_the_edge_as_the_text(open_page, route, width) -> None:
     page = open_page(route, width)
     selects = page.evaluate(SELECTS)
@@ -26,6 +26,6 @@ def test_dropdown_arrow_sits_as_far_from_the_edge_as_the_text(open_page, route, 
 
 
 def test_roro_mendut_logo_stays_sharp_on_dense_screens(open_page) -> None:
-    page = open_page("#/", 1440)
+    page = open_page("/", 1440)
     logo = page.locator(".brand-logo[alt='Logo Roro Mendut']").evaluate("e => [e.naturalWidth, e.getBoundingClientRect().width]")
     assert logo[0] >= 2 * logo[1] and logo[1] >= 200
