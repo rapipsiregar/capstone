@@ -6,9 +6,9 @@ Dokumen ini berisi pedoman utama, standar pengkodean, dan aturan yang WAJIB dipa
 
 ## 1. Identitas & Standar Proyek
 * **Judul Proyek**: Pengembangan Aplikasi NLP dan Explainable AI untuk Analisis Kepercayaan Publik terhadap Komunikasi UMKM Kosmetik Halal
-* **Target Utama**: Aplikasi Web Dashboard Interaktif, 3 Model *Single-Task* Fine-Tuned IndoBERT (sentimen, 7 aspek, dan trust; baru trust yang tersedia, 3 kelas: `High Trust`, `Moderate Trust`, `Low Trust` dengan *Class-Weighted Focal Loss* $\gamma = 2,0$), Visualisasi Tunggal Explainable AI (`PartitionSHAP`), Deteksi & Highlight Kalimat Halal Kontekstual, Ekstraksi Klausa Kontekstual 7 Aspek Komunikasi ke 3 Dimensi Kepercayaan Publik (`Grafik Tiga Dimensi Kepercayaan`), serta Saran Komunikasi & Branding UMKM.
+* **Target Utama**: Aplikasi Web Dashboard Interaktif, 3 Model *Single-Task* Fine-Tuned IndoBERT (sentimen, 7 aspek, dan trust; trust 3 kelas: `High Trust`, `Moderate Trust`, `Low Trust` dengan *Class-Weighted Focal Loss* $\gamma = 2,0$), Visualisasi Tunggal Explainable AI (`PartitionSHAP`), Deteksi & Highlight Kalimat Halal Kontekstual, Ekstraksi Klausa Kontekstual 7 Aspek Komunikasi ke 3 Dimensi Kepercayaan Publik (`Grafik Tiga Dimensi Kepercayaan`), serta Saran Komunikasi & Branding UMKM.
 * **Model (target, sesuai Alternatif 3 CD-3 final yang sudah di-ACC dosen pembimbing)**: **tiga model `indobenchmark/indobert-base-p1` *single-task*** yang di-fine-tune terpisah: sentimen (Softmax 3 kelas: positif, netral, negatif), aspek komunikasi (Sigmoid multi-label 7 aspek), dan tingkat kepercayaan (Softmax 3 kelas), masing-masing dengan *Class-Weighted Focal Loss* $\gamma = 2,0$. Dilarang *Multi-Task Learning*.
-* **Model (kondisi per 2026-12-23)**: baru model tingkat kepercayaan (`./models/indobert_trust/`) yang ada. Aspek masih memakai aturan klausa (`./backend/services/communication_aspects.py`) sampai model aspek tersedia, dan sentimen belum ada. Jangan menyebut hasil aturan sebagai prediksi model.
+* **Model (kondisi per 2026-12-23)**: ketiga model tersedia di `./models/indobert_sentiment/`, `./models/indobert_aspect/`, dan `./models/indobert_trust/`. Macro F1 pada `3.896` ulasan uji terhadap *silver label*: trust `85,38%`, sentimen `67,22%`, aspek `81,64%` (target `>= 85%` baru tercapai pada trust). Model aspek hanya menentukan aspek apa yang dibahas; arah positif atau keluhan tetap dari aturan klausa (`./backend/services/communication_aspects.py`) dan tidak boleh disebut prediksi model.
 * **Acuan Dokumen Capstone (`./z. Dokumen Capstone Design/`, final per 2026-12-23, tidak boleh diubah)**: CD-3 paling spesifik dan menjadi acuan utama implementasi; CD-2 berisi riset, batasan, dan spesifikasi; CD-1 bersifat umum; LKS hanya brainstorming awal penentuan scope. Bila berbeda, ikuti yang paling spesifik (CD-3 > CD-2 > CD-1 > LKS).
 * **Aspek Komunikasi**: tepat **7** sesuai Tabel 3.1 CD-3 (`Kualitas`, `Keamanan`, `BPOM`, `Kehalalan`, `Sertifikasi Halal`, `Klaim Produk`, `Transparansi Informasi`). `Pelayanan` tidak dipakai.
 * **Bahasa Pemrograman Utama**: Python 3.10+ (`.venv` memakai 3.12), JavaScript / HTML5 / CSS3.
@@ -33,7 +33,7 @@ Dokumen ini berisi pedoman utama, standar pengkodean, dan aturan yang WAJIB dipa
    * Modul XAI (`backend/services/xai_explainer.py`) menghasilkan atribusi per kata dalam JSON (disimpan di `models/shap_cache.json`), lalu backend merender HTML sorotan dari maksimal 5 kata penguat `High Trust` (**Hijau**) dan 5 kata pemicu `Low Trust` (**Merah**), dipadukan dengan sorotan khusus **Kalimat Halal Kontekstual**. API mengirim HTML sorotan dan daftar kata tersebut, bukan bobot mentah. Dilarang menyamaratakan kata pujian umum seperti *"bagus"*/*"ori"* atau kiasan *"susuk halal"* sebagai klaim Halal/BPOM.
 4. **Integritas Metrik Model**:
    * Metrik evaluasi (accuracy, F1, confusion matrix) wajib dihitung dari prediksi model pada `test.csv`. Dilarang menulis angka metrik literal di kode backend maupun frontend.
-   * **Sumber label harus disebut dengan benar**: kolom `label_trust` di `catalog_reviews_umkm.csv` dan di split berasal dari rubrik teks `backend/services/trust_annotator.py` (*silver label*), bukan prediksi IndoBERT. Karena itu akurasi = kesesuaian IndoBERT terhadap label rubrik, dan ringkasan produk di katalog menghitung label rubrik. Prediksi IndoBERT dipakai per ulasan di Detail Produk (ulasan yang belum ada di cache dihitung saat dibuka) dan untuk ulasan baru dari `POST /api/v1/products`.
+   * **Sumber label harus disebut dengan benar**: kolom `label_trust` di `catalog_reviews_umkm.csv` dan di split berasal dari rubrik teks `backend/services/trust_annotator.py` (*silver label*), bukan prediksi IndoBERT. Karena itu akurasi = kesesuaian IndoBERT terhadap label rubrik. Proporsi kepercayaan, sentimen, dan jumlah aspek di dashboard dihitung dari kolom prediksi model di katalog (`pred_sentiment`, `pred_aspect`, `pred_trust_level`, beserta `conf_*`), yang diisi `scripts/infer_catalog.py` dan `POST /api/v1/products`. Jalankan ulang skrip itu setelah katalog dibangun ulang atau model berubah.
 
 ---
 
@@ -55,23 +55,23 @@ Kosmetik Halal/
 │   ├── feature-list.md             <-- Katalog Fitur Aktif
 │   └── log/                        <-- Log Setiap Iterasi e/n (Project Diary)
 ├── data/                           <-- Isolasi data aktif vs arsip
-│   ├── used/                       <-- Satu-satunya data aktif (5 brand UMKM Halal & BPOM, Opsi 1B: 19.485 ulasan)
+│   ├── used/                       <-- Satu-satunya data aktif (5 brand lokal, Opsi 1B: 19.485 ulasan)
 │   │   ├── raw/                    <-- 1. Mentah: cosmetics_reviews_umkm.csv (5 brand, 190 produk, 38 kategori)
 │   │   ├── processed/              <-- 2. Bersih + label: catalog_reviews_umkm.csv (dibaca dashboard)
 │   │   └── splits/                 <-- 3. Siap latih: train/val/test.csv (70/10/20 dari 19.477 ulasan: 13.633 / 1.948 / 3.896) + aspect_extra_train.csv dari arsip, khusus latih aspek (diabaikan git)
 │   └── archive/                    <-- Arsip terisolasi 245/240 brand lama (340.993 & 336.482 baris; diabaikan git)
 ├── models/                         <-- Model & Explainable AI
-│   ├── indobert_trust/             <-- Model Tunggal Fine-Tuned IndoBERT 3 Kelas Trust (bobot diabaikan git)
-│   ├── shap_cache.json             <-- Cache atribusi PartitionSHAP (1.786 / 19.485 ulasan UMKM; diabaikan git)
-│   └── evaluation_metrics.json     <-- Metrik Evaluasi 20% test.csv (3.574 sampel) & Uji Fidelitas PartitionSHAP
+│   ├── indobert_sentiment/, indobert_aspect/, indobert_trust/  <-- Tiga model single-task (bobot diabaikan git)
+│   ├── shap_cache*.json            <-- Cache PartitionSHAP per model (1.786 / 19.485 ulasan; diabaikan git)
+│   └── evaluation_metrics.json     <-- Metrik Ketiga Model pada test.csv (3.896 ulasan) & Uji Fidelitas PartitionSHAP
 ├── backend/                        <-- Source Code Server API (Python)
 │   ├── main.py                     <-- Entrypoint Server FastAPI (REST API + Static Web UI)
 │   ├── config.py                   <-- Satu-satunya sumber path data & model (bisa di-override via .env)
-│   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, evaluation
-│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service
-├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, gold_set_kappa.py, benchmark_efficiency.py
-├── tests/                          <-- Test Suite pytest (TDD, 73 test)
-└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, dimension_chart.js, detail_xai.js, favicon.svg, images/products/)
+│   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
+│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service, aspect_summary, trust_summary, sentiment_summary, period_filter, catalog_inference, model_targets, indobert_training, indobert_evaluation, xai_targets, xai_fidelity, review_presenter
+├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, infer_catalog.py, build_shap_cache.py, evaluate_explanations.py, gold_set_kappa.py, benchmark_efficiency.py, benchmark_low_ram.py, score_usability.py
+├── tests/                          <-- Test Suite pytest (TDD, 281 test)
+└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, product.css, dimension_chart.js, product_summary.js, product_sentiment.js, period_filter.js, review_words.js, detail_xai.js, favicon.svg, images/products/)
 ```
 
 ## 4. Peran Eksekusi (Roles)
@@ -180,13 +180,13 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
   - Seluruh teks ulasan konsumen wajib dipastikan utuh (tidak terpotong `... Read more`) agar interpretasi NLP dan visualisasi Explainable AI (SHAP) valid.
 - **HANYA DATA ASLI, REAL, DAN TIDAK DUPLIKAT**:
   - Seluruh pipeline NLP, dataset splitting (train/val/test), pelatihan model IndoBERT, evaluasi metrik, serta visualisasi dashboard **WAJIB 100% menggunakan data asli (real), otentik, dan bersih tanpa duplikasi**.
-  - Sumber data empiris aktif proyek ini adalah **`./data/used/raw/cosmetics_reviews_umkm.csv`** (`19.485` ulasan lengkap hasil penarikan penuh Opsi 1B untuk `5` brand UMKM fokus bersertifikat Halal & BPOM: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`, mencakup `190` produk lintas `38` kategori per 2026-12-23; dataset lokal awal `340.993` baris diarsipkan terisolasi di `./data/archive/`) serta ulasan riil produk baru yang ditambahkan pengguna (`POST /api/v1/products`). Data tanpa nama produk & brand atau merek global/asing dilarang digunakan.
+  - Sumber data empiris aktif proyek ini adalah **`./data/used/raw/cosmetics_reviews_umkm.csv`** (`19.485` ulasan lengkap hasil penarikan penuh Opsi 1B untuk `5` brand fokus (bukti halal, BPOM, dan skala usaha per brand di `./docs/registri-halal-umkm.md`): `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`, mencakup `190` produk lintas `38` kategori per 2026-12-23; dataset lokal awal `340.993` baris diarsipkan terisolasi di `./data/archive/`) serta ulasan riil produk baru yang ditambahkan pengguna (`POST /api/v1/products`). Data tanpa nama produk & brand atau merek global/asing dilarang digunakan.
   - **Pengecualian arsip (disetujui user 2026-12-23):** ulasan brand lain di `./data/archive/` boleh dipakai **hanya sebagai data latih**. Dilarang masuk ke data validasi, data uji, katalog, API, maupun UI; UI web tetap 5 brand UMKM.
 
 ## 13. Larangan Keras Hardcoding Data & Komponen (Strict Dynamic Data Protocol)
 - **DILARANG KERAS MENG-HARDCODE DATA DI FRONTEND / BACKEND**:
   - Dilarang menuliskan opsi kategori produk, daftar brand kosmetik, nama produk, jumlah statistik, atau ulasan secara statis/hardcoded di dalam tag HTML (`<option>`, `<button>`, `<div class="card">`, dll.) ataupun di dalam array/objek statis JavaScript frontend.
-  - Seluruh kategori (`38` kategori), brand UMKM fokus (`5` brand: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`), produk kosmetik (`190` produk unik / `190` pasangan brand-produk), dan ulasan konsumen (`19.485` ulasan; label katalog berasal dari rubrik teks, sedangkan prediksi per ulasan & evaluasi `3.574` sampel uji berasal dari IndoBERT) per 2026-12-23 dan bertambah lewat `POST /api/v1/products`, **WAJIB dimuat secara 100% dinamis (dynamically loaded)** via endpoint REST API backend yang membaca langsung dari dataset aktif `./data/used/processed/catalog_reviews_umkm.csv`.
+  - Seluruh kategori (`38` kategori), brand UMKM fokus (`5` brand: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`), produk kosmetik (`190` produk unik / `190` pasangan brand-produk), dan ulasan konsumen (`19.485` ulasan; proporsi kepercayaan, sentimen, dan aspek berasal dari prediksi ketiga model; evaluasi memakai `3.896` ulasan uji) per 2026-12-23 dan bertambah lewat `POST /api/v1/products`, **WAJIB dimuat secara 100% dinamis (dynamically loaded)** via endpoint REST API backend yang membaca langsung dari dataset aktif `./data/used/processed/catalog_reviews_umkm.csv`.
   - Jika dataset mengalami pembaruan, penambahan ulasan baru, atau sinkronisasi data, antarmuka web dashboard wajib secara otomatis merefleksikan data terkini tanpa memerlukan perubahan kode HTML/JS statis.
 
 ## 14. Integritas Visual & Foto Produk Asli (Strict Authentic Product Media Protocol)

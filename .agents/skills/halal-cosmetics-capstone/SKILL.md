@@ -1,21 +1,21 @@
 ---
 name: halal-cosmetics-capstone
 description: >-
-  Runbook teknis resmi proyek CHARM: pengolahan dataset 5 brand UMKM kosmetik Halal & BPOM di data/used/,
-  preprocessing Bahasa Indonesia, deteksi kalimat Halal kontekstual, fine-tuning model tunggal
-  IndoBERT (Class-Weighted Focal Loss), eksekusi PartitionSHAP + uji fidelitas, serta FastAPI & Web UI 3 tingkat.
+  Runbook teknis resmi proyek CHARM: pengolahan dataset 5 brand kosmetik lokal di data/used/,
+  preprocessing Bahasa Indonesia, deteksi kalimat Halal kontekstual, fine-tuning tiga model
+  IndoBERT single-task (Focal Loss), eksekusi PartitionSHAP + uji fidelitas, serta FastAPI & Web UI 3 tingkat.
 ---
 
 # Skill: CHARM Halal Cosmetics NLP & XAI Capstone Workflow
 
-Panduan prosedur teknis selaras dengan arsitektur tunggal studi fokus 5 brand UMKM bersertifikat Halal & BPOM.
+Panduan prosedur teknis selaras dengan arsitektur tunggal studi fokus 5 brand kosmetik lokal.
 
 ---
 
 ## 1. Aturan Dataset & Identitas Produk (`../../../data/used/` vs `../../../data/archive/`)
-- Sumber dataset mentah tunggal aktif: `../../../data/used/raw/cosmetics_reviews_umkm.csv` (`19.485` ulasan bersih hasil panen penuh Opsi 1B dari `5` brand UMKM fokus bersertifikat Halal & BPOM: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`; `190` produk unik lintas `38` kategori; dataset lama `340.993` baris diisolasi di `../../../data/archive/`).
+- Sumber dataset mentah tunggal aktif: `../../../data/used/raw/cosmetics_reviews_umkm.csv` (`19.485` ulasan bersih hasil panen penuh Opsi 1B dari `5` brand fokus: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`; `190` produk unik lintas `38` kategori; dataset lama `340.993` baris diisolasi di `../../../data/archive/`).
 - **Wajib lengkap `merek_umkm` dan `nama_produk`**: data tanpa identitas brand dan nama produk dilarang digunakan.
-- Katalog aktif (`../../../data/used/processed/catalog_reviews_umkm.csv`, dilengkapi kolom `aspek_positif` dan `aspek_keluhan`) dan split terstratifikasi alami `70% train / 10% val / 20% test` dari 100% data trainable UMKM (`17.869` ulasan = `12.508 / 1.787 / 3.574`, tanpa undersampling 1:1:1) dibangun melalui `../../../scripts/build_dataset.py` (`../../../backend/services/trust_annotator.py`). Seluruh path didefinisikan di `../../../backend/config.py`; cache PartitionSHAP (`1.786 / 19.485` ulasan) di `../../../models/shap_cache.json`.
+- Katalog aktif (`../../../data/used/processed/catalog_reviews_umkm.csv`, dilengkapi kolom `aspek_positif` dan `aspek_keluhan`) dan split bersama tiga target `70/10/20` (`13.633 / 1.948 / 3.896`) dibangun melalui `../../../scripts/build_dataset.py` (`../../../backend/services/dataset_splits.py`). Setelah itu jalankan `../../../scripts/infer_catalog.py`, karena membangun ulang katalog menghapus kolom prediksi. Seluruh path didefinisikan di `../../../backend/config.py`; cache PartitionSHAP (`1.786 / 19.485` ulasan) di `../../../models/shap_cache*.json`, satu berkas per model.
 
 ---
 
@@ -26,17 +26,17 @@ Panduan prosedur teknis selaras dengan arsitektur tunggal studi fokus 5 brand UM
 
 ---
 
-## 3. Model Tunggal IndoBERT (3 Kelas Trust, Tanpa Klasifikasi Aspek Terpisah)
-- Hanya **1 model**: `indobenchmark/indobert-base-p1` di `../../../backend/services/indobert_model.py` (`../../../backend/services/indobert_utils.py`).
-- Keluaran klasifikasi tepat **3 kelas**: `Low Trust` (`0`), `Moderate Trust` (`1`), `High Trust` (`2`), tanpa label `Neutral` dan tanpa model aspek multi-task terpisah.
-- Fungsi kerugian: **Class-Weighted Focal Loss ($\gamma = 2,0$, `class_weights = [2.1296, 0.5656, 0.3048]`)**.
-- Target evaluasi jujur pada 20% `test.csv` penuh (`3.574` sampel, terhadap label rubrik teks): **Accuracy >= 85%** dan **Macro F1-Score >= 85%** (hasil aktual: `Accuracy = 94,29%`, `Macro F1 = 86,14%`, F1 `Low Trust = 73,95%` [Precision `80,00%`], `Moderate Trust = 87,70%`, `High Trust = 96,76%`).
+## 3. Tiga Model IndoBERT *Single-Task* (CD-3 Alternatif 3)
+- Tiga model `indobenchmark/indobert-base-p1` terpisah, tanpa *Multi-Task Learning*: sentimen (Softmax 3 kelas), 7 aspek (Sigmoid, ambang per aspek dari validasi), dan tingkat kepercayaan (Softmax 3 kelas). Definisi label dan folder: `../../../backend/services/model_targets.py`.
+- Latih dan uji per model: `../../../scripts/train_and_evaluate.py train|evaluate --target sentiment|aspect|trust`. Parameter CD-3: 128 token, AdamW `2e-5`, batch 16, dropout `0,3`, gamma `2,0`, 3 sampai 5 epoch.
+- Hasil pada `3.896` ulasan uji terhadap *silver label* (bukan label manusia): trust Accuracy `92,20%` dan Macro F1 `85,38%`; sentimen `92,76%` dan `67,22%`; aspek `1 - Hamming` `98,59%` dan `81,64%`. Target Macro F1 `>= 85%` baru tercapai pada trust.
+- Ambang dan epoch dipilih hanya dari data validasi. Data uji dipakai sekali.
 
 ---
 
 ## 4. Metode Tunggal Explainable AI: PartitionSHAP
-- Hanya **1 metode XAI**: `PartitionSHAP` (`shap.Explainer(..., algorithm="partition")`) di `../../../backend/services/xai_explainer.py`.
-- Menjelaskan kata/frasa pemicu prediksi serta diuji kuantitatif pada `120` sampel uji terstratifikasi dengan cakupan (`coverage = 100,0% >= 95%`) dan *deletion faithfulness confidence drop* ($\Delta P = 0,3170 > 0$).
+- Hanya **1 metode XAI**: `PartitionSHAP` (`shap.Explainer(..., algorithm="partition")`). Model kepercayaan di `../../../backend/services/xai_explainer.py`; sentimen dan aspek di `../../../backend/services/xai_targets.py` dengan cache terpisah.
+- Uji fidelitas (`../../../scripts/evaluate_explanations.py --target ...`) memakai `400` ulasan uji acak dan pembanding penghapusan kata acak. Model kepercayaan: penurunan `0,3124` untuk 5 kata terpenting dibanding `0,0465` untuk kata acak, cakupan sorotan `100,00%`.
 
 ---
 

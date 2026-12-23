@@ -109,7 +109,7 @@ def is_indonesian_local_brand(raw_brand: str) -> bool:
 
 
 def is_selected_umkm_brand(raw_brand: str) -> bool:
-    """Returns True strictly when the brand is one of the 5 Halal & BPOM focus UMKM brands."""
+    """Returns True strictly when the brand is one of the 5 focus local brands."""
     canonical = normalize_brand_name(raw_brand)
     return canonical.lower() in _SELECTED_UMKM_LOWER
 

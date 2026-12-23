@@ -1,7 +1,7 @@
 """
 Option 1B Full-Catalog UMKM Cosmetics Review Harvester (Skincare, Makeup, & Body Care).
-Harvests 100% of products and all review pages up to pagination.total_page for the 5 focus
-Halal & BPOM UMKM brands from Female Daily API, loading FD_CLIENT_KEY strictly via .env (<= 256 LOC).
+Harvests 100% of products and all review pages up to pagination.total_page for the 5
+focus local brands from Female Daily API, loading FD_CLIENT_KEY strictly via .env (<= 256 LOC).
 """
 
 import argparse, html, json, logging, os, re, sys, time, urllib.parse, urllib.request

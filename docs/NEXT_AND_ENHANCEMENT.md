@@ -11,7 +11,13 @@ Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek CHARM, Capsto
 - **Task yang mengubah UI (3.2, 4.1, 4.2, 4.3, 5.1, dan 6.1 sampai 6.3):** pakai skill `antislop` mode *during* (aturan diterapkan sejak menulis kode, ditutup Delivery Gate) dan skill `playwright` dengan **browser yang terlihat** (`headless=False`, diperlambat) agar user memantau langsung dari layar laptop. Tangkapan layar 1440, 768, dan 390 tetap disimpan sebagai bukti.
 - **Acuan:** CD-3 final adalah acuan utama (CD-3 > CD-2 > CD-1 > LKS). Dokumen CD tidak boleh diubah.
 
-## Baseline (checkpoint GitHub `bfaf300`, 2026-12-23)
+## Hasil Siklus Ini (2026-12-23, commit lokal)
+
+- **Data:** split bersama `13.633 / 1.948 / 3.896`; `19.485 / 19.485` ulasan katalog memiliki prediksi ketiga model.
+- **Model pada `3.896` ulasan uji** terhadap *silver label*, bukan label manusia: kepercayaan Macro F1 `85,38%` (target tercapai), sentimen `67,22%`, aspek `81,64%` (keduanya belum tercapai).
+- **Terbuka:** F5 (`./DESIGN.md` §9), label manusia, nomor BPOM Raiku Beauty, bukti skala usaha, dan uji usabilitas oleh tim.
+
+## Baseline Awal Siklus (checkpoint GitHub `bfaf300`, 2026-12-23)
 
 - **Data:** `19.485` ulasan, `5` brand UMKM, `190` produk, `38` kategori. Split trust `12.508 / 1.787 / 3.574`.
 - **Model:** baru model trust. Accuracy `94,29%` dan Macro F1 `86,14%`, diukur terhadap label rubrik otomatis (*silver label*), bukan label manusia.
@@ -90,8 +96,9 @@ Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek CHARM, Capsto
   - *Bukti (2026-12-23):* ringkasan, grafik, dan daftar diuji untuk seluruh tahun katalog pada satu produk dan jumlahnya sama dengan total (`../tests/test_period_filter.py`); perubahan di layar dan periode kosong diuji di 1440, 768, dan 390 (`../tests/test_ui_period.py`). `lint.mjs` dan `inspect.mjs` 0 FAIL. Bukti: `./log/bukti/4.3-*.jpg`, `./log/2026-12-23-1230-4.3.md`.
 
 ### 5. Bukti Kelayakan & Pengujian Pengguna
-- [ ] **Task 5.1: Registri bukti Halal & UMKM kelima brand**: catat nomor sertifikat BPJPH, tanggal cek, sumber, dan dasar skala UMKM (UU 20/2008, PP 7/2021) untuk tiap brand.
+- [x] **Task 5.1: Registri bukti Halal & UMKM kelima brand**: catat nomor sertifikat BPJPH, tanggal cek, sumber, dan dasar skala UMKM (UU 20/2008, PP 7/2021) untuk tiap brand.
   - *Kriteria selesai:* setiap brand memiliki bukti dengan tautan sumber, atau ditulis "belum ditemukan". Dilarang mengisi dengan perkiraan. Klaim "bersertifikat Halal & BPOM" di README dan UI disesuaikan dengan hasilnya.
+  - *Bukti (2026-12-23):* kelima brand memiliki nomor sertifikat dan tautan direktori resmi BPJPH; nomor BPOM dari situs resmi ada untuk empat brand dan **belum ditemukan** untuk Raiku Beauty; bukti skala UMKM **belum ditemukan** untuk kelima brand. Klaim "bersertifikat Halal & BPOM" dihapus dari seluruh dokumen, dan UI tidak memuatnya. Registri: `./registri-halal-umkm.md`. Test: `../tests/test_evidence_registry.py`. Log: `./log/2026-12-23-1235-5.1.md`.
 - [ ] **Task 5.2: Uji perangkat RAM 8 GB tanpa GPU (setelah 4.1)**: jalankan dashboard dengan CUDA dimatikan, lalu ukur RAM puncak dan waktu respons halaman yang hasilnya sudah tersimpan.
   - *Kriteria selesai:* hasil pengukuran tersimpan di `../models/efficiency_benchmark.json`; RAM puncak proses dan waktu respons dilaporkan apa adanya, dengan keterangan bila diuji di laptop 15 GB, bukan perangkat 8 GB sungguhan.
 - [ ] **Task 5.3: Perangkat uji usabilitas ISO 9241-11 (setelah 4.3)**: siapkan skenario tugas, lembar catat waktu, dan kuesioner Likert 1 sampai 5 untuk minimal 5 pelaku UMKM kosmetik halal, beserta skrip penghitung hasil.

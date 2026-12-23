@@ -1,6 +1,6 @@
 # Daftar Fitur Aktif: CHARM (Kosmetik Halal NLP & XAI UMKM)
 
-Katalog fitur yang benar-benar ada di kode, disinkronkan per 23 Desember 2026 di atas studi fokus **5 brand UMKM bersertifikat Halal & BPOM** (`../data/used/`). Fitur baru dicatat di seksi yang sesuai (`../AGENTS.md` Agent Instructions §2 dan §4).
+Katalog fitur yang benar-benar ada di kode, disinkronkan per 23 Desember 2026 di atas studi fokus **5 brand kosmetik lokal** (bukti halal, BPOM, dan skala usaha di `./registri-halal-umkm.md`) (`../data/used/`). Fitur baru dicatat di seksi yang sesuai (`../AGENTS.md` Agent Instructions §2 dan §4).
 
 ## 1. Pipeline Data (`../data/used/`: mentah -> bersih -> siap latih)
 - **Konfigurasi Path Terpusat (`../backend/config.py`)**: satu-satunya tempat path data & model didefinisikan (`data/used/raw/cosmetics_reviews_umkm.csv`, `data/used/processed/catalog_reviews_umkm.csv`, `data/used/splits`); membaca `.env` otomatis tanpa menimpa variabel environment shell. Template: `../.env.example`. Dataset lama 245 brand diisolasi di `../data/archive/` (diabaikan `.gitignore`).
@@ -64,6 +64,7 @@ Menggunakan palet seimbang *Balanced Stone & Sage* (`./DESIGN.md`), skala 5 ukur
 - **Sentimen & Aspek yang Paling Dibahas (`../frontend/product_sentiment.js`)**: panel di samping konklusi Halal/BPOM pada halaman produk, ditambah keyakinan sistem di tiap kartu ulasan dengan keterangan bahwa itu bukan tingkat kepercayaan publik.
 - **Pilihan Periode Ulasan (`../frontend/period_filter.js`)**: pilihan tahun di atas halaman produk. Ringkasan, grafik, dan daftar ulasan berubah bersama; tahun tanpa ulasan menampilkan status kosong dengan tombol kembali ke semua periode.
 - **Kata Penentu Sentimen dan Aspek (`../frontend/review_words.js`)**: bagian yang bisa dibuka di tiap kartu ulasan halaman produk; datanya dimuat hanya saat dibuka.
+- **Registri Bukti Halal, BPOM, & Skala Usaha (`./registri-halal-umkm.md`)**: nomor sertifikat halal kelima brand dari direktori BPJPH, nomor notifikasi empat brand dari situs resmi BPOM (Raiku Beauty belum ditemukan), dan skala usaha yang belum ditemukan untuk semua brand.
 - **Dokumentasi Wireframe & Laporan Urutan UMKM**: prototipe 3 halaman di `./wireframe/` dan laporan urutan lengkap 5 brand & 190 produk UMKM di `./Daftar_Urutan_Ulasan_Brand_dan_Produk_UMKM.pdf`.
 
 ## 5. Pengujian (`../tests/`, `73` test pytest)
