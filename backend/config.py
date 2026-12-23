@@ -30,5 +30,7 @@ ASPECT_EXTRA_TRAIN_PATH: str = os.path.join(SPLITS_DIR, "aspect_extra_train.csv"
 ARCHIVE_CATALOG_CSV_PATH: str = os.path.join("data", "archive", "processed", "catalog_reviews_other_240_brands.csv")
 
 MODEL_DIR: str = os.environ.get("INDOBERT_TRUST_MODEL_PATH", os.path.join("models", "indobert_trust"))
+SENTIMENT_MODEL_DIR: str = os.environ.get("INDOBERT_SENTIMENT_MODEL_PATH", os.path.join("models", "indobert_sentiment"))
+ASPECT_MODEL_DIR: str = os.environ.get("INDOBERT_ASPECT_MODEL_PATH", os.path.join("models", "indobert_aspect"))
 SHAP_CACHE_PATH: str = os.environ.get("SHAP_CACHE_PATH", os.path.join("models", "shap_cache.json"))
 EVAL_METRICS_PATH: str = os.environ.get("EVAL_METRICS_PATH", os.path.join("models", "evaluation_metrics.json"))

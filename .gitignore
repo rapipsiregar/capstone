@@ -19,7 +19,7 @@ venv/
 *.pth
 *.safetensors
 *.ckpt
-models/shap_cache.json
+models/shap_cache*.json
 data/archive/
 data/used/splits/
 data/used/splits_v1/

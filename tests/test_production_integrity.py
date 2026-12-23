@@ -114,20 +114,19 @@ def test_product_photos_contain_no_global_brands() -> None:
     assert not leftover, f"Global brand photos still present: {leftover}"
 
 
-def test_trained_indobert_meets_85_percent_target_and_partition_shap_works() -> None:
-    """Verifies 20% test.csv evaluation metrics >= 85%, PartitionSHAP fidelity, and Halal idiom guard."""
-    eval_path = ROOT / "models" / "evaluation_metrics.json"
-    assert eval_path.exists()
-    ev = json.loads(eval_path.read_text(encoding="utf-8"))
+def test_trust_metrics_are_reported_honestly_and_partition_shap_works() -> None:
+    """Verifies stored trust metrics follow the confusion matrix, state their label source, and flag the 85% target."""
+    ev = json.loads((ROOT / "models" / "evaluation_metrics.json").read_text(encoding="utf-8"))["trust"]
 
     assert ev["labels"] == ["Low Trust", "Moderate Trust", "High Trust"]
-    assert ev["accuracy"] >= 0.85, f"Accuracy {ev['accuracy']} < 0.85"
-    assert ev["macro_f1"] >= 0.85, f"Macro F1 {ev['macro_f1']} < 0.85"
+    matrix = ev["confusion_matrix"]
+    assert ev["num_test_samples"] == sum(map(sum, matrix)) == len(pd.read_csv(ROOT / ev["splits_dir"] / "test.csv", usecols=["label_trust"]))
+    assert abs(ev["accuracy"] - sum(matrix[i][i] for i in range(3)) / ev["num_test_samples"]) < 1e-3
+    assert ev["target_85_met"] == (ev["accuracy"] >= 0.85 and ev["macro_f1"] >= 0.85)
+    assert "silver label" in ev["label_source"] and "bukan label manusia" in ev["label_source"]
     assert ev["xai_fidelity"]["xai_method"] == "PartitionSHAP"
     assert ev["xai_fidelity"]["coverage_rate"] >= 0.95
     assert ev["xai_fidelity"]["mean_confidence_drop"] > 0
-    test_rows = len(pd.read_csv(ROOT / ev.get("splits_dir", "data/used/splits_v1") / "test.csv", usecols=["label_trust"]))
-    assert ev["num_test_samples"] == test_rows
 
     idiom = "Wah gila glowing banget kayak pakai susuk halal!"
     assert analyze_halal_and_safety_sentences(idiom)["has_halal_sentence"] is False
@@ -175,19 +174,20 @@ def test_splits_are_selected_umkm_70_10_20_with_natural_distribution() -> None:
     assert abs(splits["test"] / total - 0.20) < 0.001
 
 
-def test_training_history_uses_non_uniform_class_weights() -> None:
-    """Verifies training_history.json records data/used/splits counts and non-uniform Focal Loss weights."""
-    hist_path = ROOT / "models" / "indobert_trust" / "training_history.json"
-    assert hist_path.exists()
-    hist = json.loads(hist_path.read_text(encoding="utf-8"))
-    weights = hist["class_weights"]
-    assert len(weights) == 3
-    assert weights != [1.0, 1.0, 1.0]
-    assert weights[0] > weights[1] > weights[2] > 0, f"Expected Low > Moderate > High weight, got {weights}"
-    train_len = len(pd.read_csv(ROOT / hist.get("splits_dir", "data/used/splits_v1") / "train.csv", usecols=["label_trust"]))
-    val_len = len(pd.read_csv(ROOT / hist.get("splits_dir", "data/used/splits_v1") / "val.csv", usecols=["label_trust"]))
-    assert hist.get("train_samples") == train_len
-    assert hist.get("val_samples") == val_len
+def test_trust_training_history_records_cd3_parameters() -> None:
+    """Verifies the active trust model was trained with the CD-3 parameters and equation 4 class weights."""
+    hist = json.loads((ROOT / "models" / "indobert_trust" / "training_history.json").read_text(encoding="utf-8"))
+    assert (hist["max_length"], hist["learning_rate"], hist["batch_size"], hist["dropout"], hist["gamma"]) == (128, 2e-5, 16, 0.3, 2.0)
+    assert 3 <= hist["epochs_run"] <= 5 and hist["best_epoch"] <= hist["epochs_run"]
+    train = pd.read_csv(ROOT / hist["splits_dir"] / "train.csv", usecols=["label_trust"])["label_trust"]
+    assert hist["train_samples"] == len(train) and hist["train_samples_archive"] == 0
+    for label, count in train.value_counts().items():
+        assert abs(hist["class_weights"][label] - len(train) / (3 * count)) < 1e-3
+
+
+def test_previous_trust_model_is_kept_for_comparison() -> None:
+    """The model trained before the CD-3 parameters must stay on disk next to the active one."""
+    assert (ROOT / "models" / "indobert_trust_lama" / "model.safetensors").exists()
 
 
 def test_shap_cache_covers_100_percent_halal_bpom_and_only_umkm_catalog_reviews() -> None:

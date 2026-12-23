@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np, shap
 from backend.config import SHAP_CACHE_PATH
 from backend.services.halal_detector import analyze_halal_and_safety_sentences, split_review_sentences
-from backend.services.indobert_model import DEFAULT_MODEL_DIR, load_trust_classifier, predict_proba_matrix
+from backend.services.indobert_model import DEFAULT_MODEL_DIR, load_classifier, predict_proba_matrix
 from backend.services.preprocessor import preprocess_text_advanced
 from backend.services.trust_annotator import TRUST_ID_TO_LABEL, TRUST_LABELS
 
@@ -43,7 +43,7 @@ def text_md5(text: str) -> str:
 def get_partition_shap_explainer(model_dir: str = DEFAULT_MODEL_DIR) -> shap.Explainer:
     """Initializes and caches an explicit PartitionSHAP text explainer (algorithm='partition')."""
     if model_dir not in _EXPLAINER_CACHE:
-        _, tokenizer = load_trust_classifier(model_dir)
+        _, tokenizer = load_classifier(model_dir)
 
         def _predict_fn(texts: Any) -> np.ndarray:
             """Predicts 3-class probability matrix for masked PartitionSHAP text perturbations."""

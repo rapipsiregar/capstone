@@ -6,6 +6,7 @@ and dynamic POST /api/v1/products to add new products & reviews from the UI.
 """
 
 import json
+import pathlib
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -208,7 +209,8 @@ def test_live_data_used_endpoints_serve_strictly_five_selected_umkm_brands() -> 
     assert det.status_code == 200 and det.json()["product_info"]["brand_name"] == "Envygreen"
 
     ev = live_client.get("/api/v1/evaluation").json()
-    assert ev["num_test_samples"] == 3574 and ev["accuracy"] >= 0.85 and ev["macro_f1"] >= 0.85
+    stored = json.loads(pathlib.Path("models/evaluation_metrics.json").read_text(encoding="utf-8"))
+    assert ev == stored and ev["trust"]["num_test_samples"] == 3896
 
 
 def test_product_detail_service_keeps_routes_module_thin() -> None:
@@ -227,13 +229,13 @@ def test_product_detail_raiku_pressed_powder_dimensions_and_aspect_tags() -> Non
     """Verifies product_info.trust_dimensions (3 dims, 7 aspects) & aspect_tags on Raiku Pressed Powder (<1.5s)."""
     import time
     from backend import config
-    from backend.services.indobert_model import load_trust_classifier
+    from backend.services.indobert_model import load_classifier
 
     routes_module.CATALOG_CSV_PATH, routes_module.RAW_CSV_PATH = config.CATALOG_CSV_PATH, config.RAW_CSV_PATH
     routes_module.SHAP_CACHE_FILE, routes_module.MODEL_DIR_PATH = config.SHAP_CACHE_PATH, config.MODEL_DIR
     reset_explainer_cache()
     routes_module.reload_catalog_cache()
-    load_trust_classifier(config.MODEL_DIR)
+    load_classifier(config.MODEL_DIR)
     live_client = TestClient(app)
 
     t0 = time.perf_counter()

@@ -1,0 +1,55 @@
+"""
+Definitions of the three single-task IndoBERT targets (CD-3 §1.3, no Multi-Task Learning) (<= 256 LOC).
+Each target owns its labels, its label column, and its own model folder.
+"""
+
+from dataclasses import dataclass
+import json
+import os
+from typing import Any, Dict, Tuple
+
+import numpy as np
+import pandas as pd
+
+from backend.config import ASPECT_MODEL_DIR, MODEL_DIR, SENTIMENT_MODEL_DIR
+from backend.services.communication_aspects import ALL_COMMUNICATION_ASPECTS
+from backend.services.sentiment_annotator import SENTIMENT_LABELS
+from backend.services.trust_annotator import TRUST_LABELS
+
+DEFAULT_MAX_LENGTH = 128
+
+
+@dataclass(frozen=True)
+class TargetSpec:
+    """One prediction target served by exactly one model."""
+
+    name: str
+    labels: Tuple[str, ...]
+    label_column: str
+    model_dir: str
+    multi_label: bool = False
+
+
+TARGETS: Dict[str, TargetSpec] = {
+    "sentiment": TargetSpec("sentiment", SENTIMENT_LABELS, "label_sentimen", SENTIMENT_MODEL_DIR),
+    "aspect": TargetSpec("aspect", ALL_COMMUNICATION_ASPECTS, "label_aspek", ASPECT_MODEL_DIR, multi_label=True),
+    "trust": TargetSpec("trust", TRUST_LABELS, "label_trust", MODEL_DIR),
+}
+
+
+def encode_labels(df: pd.DataFrame, spec: TargetSpec) -> np.ndarray:
+    """Encodes the label column as class ids (N,) or, for aspects, as a 0/1 matrix (N, 7)."""
+    cells = df[spec.label_column].fillna("").astype(str)
+    if spec.multi_label:
+        return np.array([[float(a in cell.split(" | ")) for a in spec.labels] for cell in cells], dtype=np.float32)
+    ids = {label: i for i, label in enumerate(spec.labels)}
+    return np.array([ids[cell] for cell in cells], dtype=np.int64)
+
+
+def load_training_history(model_dir: str) -> Dict[str, Any]:
+    """Reads training_history.json of a model folder, or an empty dict if the model has none."""
+    path = os.path.join(model_dir, "training_history.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)

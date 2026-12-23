@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from backend.config import CATALOG_CSV_PATH, MODEL_DIR  # noqa: E402
 from backend.services.halal_detector import analyze_halal_and_safety_sentences  # noqa: E402
-from backend.services.indobert_model import load_trust_classifier, predict_trust_batch  # noqa: E402
+from backend.services.indobert_model import load_classifier, predict_trust_batch  # noqa: E402
 from backend.services.indobert_utils import get_device  # noqa: E402
 from backend.services.xai_explainer import explain_review_partition_shap, get_partition_shap_explainer  # noqa: E402
 
@@ -58,7 +58,7 @@ def run_efficiency_benchmark(
 
     # 1. Cold load / warm-up pass (measured separately from steady-state per-review throughput)
     t_warm0 = time.perf_counter()
-    load_trust_classifier(model_dir)
+    load_classifier(model_dir)
     get_partition_shap_explainer(model_dir)
     predict_trust_batch([texts[0]], model_dir=model_dir)
     explain_review_partition_shap(texts[0], model_dir=model_dir, max_evals=shap_max_evals)

@@ -1,72 +1,64 @@
 {
-  "model_name": "indobenchmark/indobert-base-p1 (Fine-Tuned Single-Task Trust)",
-  "loss_function": "Class-Weighted Focal Loss (gamma=2.0)",
-  "test_split": "test.csv (20%)",
-  "num_test_samples": 3574,
-  "labels": [
-    "Low Trust",
-    "Moderate Trust",
-    "High Trust"
-  ],
-  "accuracy": 0.9429,
-  "macro_precision": 0.8795,
-  "macro_recall": 0.8461,
-  "macro_f1": 0.8614,
-  "confusion_matrix": [
-    [
-      44,
-      20,
-      0
+  "trust": {
+    "model_name": "indobenchmark/indobert-base-p1 (fine-tuned, single-task)",
+    "model_dir": "models/indobert_trust",
+    "loss_function": "Class-Weighted Focal Loss (Persamaan 5)",
+    "label_source": "silver label dari rubrik teks, bukan label manusia",
+    "splits_dir": "data/used/splits",
+    "num_test_samples": 3896,
+    "labels": [
+      "Low Trust",
+      "Moderate Trust",
+      "High Trust"
     ],
-    [
-      10,
-      724,
-      85
+    "accuracy": 0.922,
+    "confusion_matrix": [
+      [
+        120,
+        36,
+        5
+      ],
+      [
+        36,
+        850,
+        114
+      ],
+      [
+        2,
+        111,
+        2622
+      ]
     ],
-    [
-      1,
-      88,
-      2602
-    ]
-  ],
-  "per_class": {
-    "Low Trust": {
-      "precision": 0.8,
-      "recall": 0.6875,
-      "f1-score": 0.7394957983193278,
-      "support": 64.0
+    "macro_precision": 0.8562,
+    "macro_recall": 0.8513,
+    "macro_f1": 0.8538,
+    "per_class": {
+      "Low Trust": {
+        "precision": 0.7595,
+        "recall": 0.7453,
+        "f1": 0.7524,
+        "support": 161
+      },
+      "Moderate Trust": {
+        "precision": 0.8526,
+        "recall": 0.85,
+        "f1": 0.8513,
+        "support": 1000
+      },
+      "High Trust": {
+        "precision": 0.9566,
+        "recall": 0.9587,
+        "f1": 0.9576,
+        "support": 2735
+      }
     },
-    "Moderate Trust": {
-      "precision": 0.8701923076923077,
-      "recall": 0.884004884004884,
-      "f1-score": 0.8770442156268928,
-      "support": 819.0
-    },
-    "High Trust": {
-      "precision": 0.9683662076665426,
-      "recall": 0.9669267930137495,
-      "f1-score": 0.9676459650427668,
-      "support": 2691.0
-    },
-    "accuracy": 0.9429210968102966,
-    "macro avg": {
-      "precision": 0.8795195051196169,
-      "recall": 0.8461438923395445,
-      "f1-score": 0.8613953263296624,
-      "support": 3574.0
-    },
-    "weighted avg": {
-      "precision": 0.9428542151177017,
-      "recall": 0.9429210968102966,
-      "f1-score": 0.9427986109739641,
-      "support": 3574.0
+    "target_85_met": true,
+    "xai_fidelity": {
+      "xai_method": "PartitionSHAP",
+      "num_evaluated": 120,
+      "coverage_rate": 1.0,
+      "mean_confidence_drop": 0.4916,
+      "positive_faithfulness_rate": 0.8667
     }
-  },
-  "xai_fidelity": {
-    "xai_method": "PartitionSHAP",
-    "num_evaluated": 120,
-    "coverage_rate": 1.0,
-    "mean_confidence_drop": 0.317,
-    "positive_faithfulness_rate": 0.9083
   }
 }
