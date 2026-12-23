@@ -6,7 +6,7 @@ Each target owns its labels, its label column, and its own model folder.
 from dataclasses import dataclass
 import json
 import os
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -53,3 +53,18 @@ def load_training_history(model_dir: str) -> Dict[str, Any]:
         return {}
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def load_thresholds(spec: TargetSpec, model_dir: str) -> Optional[List[float]]:
+    """Returns the validation-based threshold of every aspect, or None for a single-label model."""
+    if not spec.multi_label:
+        return None
+    stored = load_training_history(model_dir).get("thresholds", {})
+    return [float(stored.get(label, 0.5)) for label in spec.labels]
+
+
+def explained_outputs(probs: np.ndarray, thresholds: Optional[Sequence[float]] = None) -> List[int]:
+    """Lists the predicted outputs of one review: the best class, or every aspect at or above its threshold."""
+    if thresholds is None:
+        return [int(np.argmax(probs))]
+    return [i for i, cut in enumerate(thresholds) if probs[i] >= cut]

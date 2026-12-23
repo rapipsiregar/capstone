@@ -1,19 +1,20 @@
 """
-Single-Method PartitionSHAP Explainer, Combined Halal + SHAP Highlighter, & Fidelity Evaluator.
-Uses shap.Explainer(..., algorithm='partition') over the single 3-class IndoBERT Trust model,
-providing stopword-filtered drivers, persistent caching, and deletion faithfulness metrics (<= 256 LOC).
+PartitionSHAP Word Attributions, Trust Explanation Cache, and Combined Halal + SHAP Highlighter (<= 256 LOC).
+Uses shap.Explainer(..., algorithm='partition') on one model folder at a time; the fidelity tests live
+in xai_fidelity.py.
 """
 
 import hashlib, html, json, os, re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import numpy as np, shap
 from backend.config import SHAP_CACHE_PATH
 from backend.services.halal_detector import analyze_halal_and_safety_sentences, split_review_sentences
 from backend.services.indobert_model import DEFAULT_MODEL_DIR, load_classifier, predict_proba_matrix
 from backend.services.preprocessor import preprocess_text_advanced
-from backend.services.trust_annotator import TRUST_ID_TO_LABEL, TRUST_LABELS
+from backend.services.trust_annotator import TRUST_ID_TO_LABEL
 
 LOW_IDX, MOD_IDX, HIGH_IDX, SCORE_THRESHOLD = 0, 1, 2, 0.015
+EMPTY_TEXT = "produk"
 
 STOPWORDS = {
     "dan", "di", "ke", "dari", "ini", "itu", "buat", "yang", "untuk", "ada", "aku", "saya", "kamu", "dia", "mereka", "kita", "nya", "banget", "bgt", "bangett", "bgtt", "juga", "bisa", "karena", "krn", "kalau", "kalo", "udah", "sudah",
@@ -43,16 +44,16 @@ def text_md5(text: str) -> str:
 def get_partition_shap_explainer(model_dir: str = DEFAULT_MODEL_DIR) -> shap.Explainer:
     """Initializes and caches an explicit PartitionSHAP text explainer (algorithm='partition')."""
     if model_dir not in _EXPLAINER_CACHE:
-        _, tokenizer = load_classifier(model_dir)
+        model, tokenizer = load_classifier(model_dir)
 
         def _predict_fn(texts: Any) -> np.ndarray:
-            """Predicts 3-class probability matrix for masked PartitionSHAP text perturbations."""
+            """Predicts the probabilities of masked PartitionSHAP text variations."""
             if isinstance(texts, str):
                 texts = [texts]
             return predict_proba_matrix([str(t) for t in texts], model_dir=model_dir)
 
         masker = shap.maskers.Text(tokenizer)
-        _EXPLAINER_CACHE[model_dir] = shap.Explainer(_predict_fn, masker, algorithm="partition", output_names=list(TRUST_LABELS))
+        _EXPLAINER_CACHE[model_dir] = shap.Explainer(_predict_fn, masker, algorithm="partition", output_names=list(model.config.id2label.values()))
     return _EXPLAINER_CACHE[model_dir]
 
 
@@ -80,44 +81,56 @@ def _is_meaningful(word: str) -> bool:
     return len(clean) >= 3 and clean not in STOPWORDS
 
 
-def explain_review_partition_shap(raw_text: str, model_dir: str = DEFAULT_MODEL_DIR, max_evals: int = 64) -> Dict[str, Any]:
-    """Computes PartitionSHAP attributions explaining IndoBERT's 3-class Trust prediction."""
-    cleaned = preprocess_text_advanced(str(raw_text or ""))
-    eval_text = cleaned if cleaned.strip() else (str(raw_text or "").strip() or "produk")
-
-    probs = predict_proba_matrix([eval_text], model_dir=model_dir)[0]
-    pred_idx = int(np.argmax(probs))
-    pred_label = TRUST_ID_TO_LABEL[pred_idx]
-
-    explainer = get_partition_shap_explainer(model_dir)
-    shap_out = explainer([eval_text], max_evals=max_evals)
+def compute_word_attributions(
+    raw_text: str, model_dir: str = DEFAULT_MODEL_DIR, max_evals: int = 48,
+) -> Tuple[np.ndarray, List[str], np.ndarray, np.ndarray]:
+    """Returns the probabilities, the words, their (words, outputs) Shapley values, and the base values."""
+    raw = str(raw_text or "")
+    clean = preprocess_text_advanced(raw).strip() or raw.strip() or EMPTY_TEXT
+    probs = predict_proba_matrix([clean], model_dir=model_dir)[0]
+    shap_out = get_partition_shap_explainer(model_dir)([clean], max_evals=max_evals)
     merged = _merge_subwords(shap_out.data[0], shap_out.values[0])
+    return probs, [w for w, _ in merged], np.array([v for _, v in merged]), np.asarray(shap_out.base_values[0], dtype=float)
 
+
+def top_words(words: Sequence[str], values: np.ndarray, sign: int, limit: int = 5) -> List[str]:
+    """Returns up to five distinct meaningful words that push one output up (sign 1) or down (sign -1)."""
+    picked: List[str] = []
+    for i in np.argsort(-sign * values, kind="stable"):
+        if sign * values[i] <= 0 or len(picked) == limit:
+            break
+        if _is_meaningful(words[i]) and words[i] not in picked:
+            picked.append(words[i])
+    return picked
+
+
+def build_trust_record(raw_text: str, probs: np.ndarray, words: Sequence[str], values: np.ndarray) -> Dict[str, Any]:
+    """Builds the trust explanation: each word leans to High Trust, to Low Trust, or to neither."""
+    pred_idx = int(np.argmax(probs))
     attributions: List[Dict[str, Any]] = []
-    for word, vec in merged:
+    for word, vec in zip(words, values):
         # Signed trust direction: positive pushes toward High Trust, negative pushes toward Low Trust
         net_score = float(vec[HIGH_IDX] - vec[LOW_IDX])
         if pred_idx == LOW_IDX and float(vec[LOW_IDX]) > SCORE_THRESHOLD:
             net_score = -abs(float(vec[LOW_IDX]))
         elif pred_idx == HIGH_IDX and float(vec[HIGH_IDX]) > SCORE_THRESHOLD:
             net_score = abs(float(vec[HIGH_IDX]))
-
         impact = "High Trust" if net_score > SCORE_THRESHOLD else ("Low Trust" if net_score < -SCORE_THRESHOLD else "Moderate Trust")
         attributions.append({"token": word, "score": round(net_score, 4), "impact": impact})
 
     meaningful = [a for a in attributions if _is_meaningful(a["token"])]
-    top_high = [a["token"] for a in sorted((a for a in meaningful if a["impact"] == "High Trust"), key=lambda x: -x["score"])[:5]]
-    top_low = [a["token"] for a in sorted((a for a in meaningful if a["impact"] == "Low Trust"), key=lambda x: x["score"])[:5]]
-
     return {
-        "text_hash": text_md5(raw_text),
-        "xai_method": "PartitionSHAP",
-        "predicted_trust": pred_label,
-        "confidence": round(float(probs[pred_idx]), 4),
-        "attributions": attributions,
-        "top_high_words": top_high,
-        "top_low_words": top_low,
+        "text_hash": text_md5(raw_text), "xai_method": "PartitionSHAP", "predicted_trust": TRUST_ID_TO_LABEL[pred_idx],
+        "confidence": round(float(probs[pred_idx]), 4), "attributions": attributions,
+        "top_high_words": [a["token"] for a in sorted((a for a in meaningful if a["impact"] == "High Trust"), key=lambda x: -x["score"])[:5]],
+        "top_low_words": [a["token"] for a in sorted((a for a in meaningful if a["impact"] == "Low Trust"), key=lambda x: x["score"])[:5]],
     }
+
+
+def explain_review_partition_shap(raw_text: str, model_dir: str = DEFAULT_MODEL_DIR, max_evals: int = 64) -> Dict[str, Any]:
+    """Computes PartitionSHAP attributions explaining IndoBERT's 3-class Trust prediction."""
+    probs, words, values, _ = compute_word_attributions(raw_text, model_dir, max_evals)
+    return build_trust_record(raw_text, probs, words, values)
 
 
 def load_shap_cache(cache_path: str = SHAP_CACHE_PATH) -> Dict[str, Dict[str, Any]]:
@@ -162,7 +175,9 @@ def get_or_compute_shap(
     return rec
 
 
-def aggregate_shap_drivers(texts: List[str], cache_path: str = SHAP_CACHE_PATH, top_k: int = 6) -> Dict[str, List[Dict[str, Any]]]:
+def aggregate_shap_drivers(
+    texts: List[str], cache_path: str = SHAP_CACHE_PATH, top_k: int = 6, vocabulary: Optional[Set[str]] = None,
+) -> Dict[str, List[Dict[str, Any]]]:
     """Aggregates top positive driver words and negative complaint trigger words across cached reviews."""
     cache = load_shap_cache(cache_path)
     hi_sum, hi_cnt, lo_sum, lo_cnt = {}, {}, {}, {}
@@ -173,7 +188,7 @@ def aggregate_shap_drivers(texts: List[str], cache_path: str = SHAP_CACHE_PATH, 
         pred = rec.get("predicted_trust", "")
         for att in rec.get("attributions", []):
             tok = re.sub(r"[^a-zA-Z]", "", str(att.get("token", "")).lower())
-            if len(tok) < 3 or tok in STOPWORDS:
+            if len(tok) < 3 or tok in STOPWORDS or (vocabulary is not None and tok not in vocabulary):
                 continue
             sc = abs(float(att.get("score", 0.0)))
             if att.get("impact") == "High Trust" and pred != "Low Trust" and tok not in NEG_ONLY:
@@ -216,40 +231,3 @@ def render_combined_highlights_html(raw_text: str, shap_rec: Optional[Dict[str, 
             esc_s = f'<mark class="{h_cls}" title="Kalimat Kosmetik Halal">{esc_s}</mark>'
         rendered_parts.append(esc_s)
     return " ".join(rendered_parts)
-
-
-def evaluate_xai_fidelity(
-    texts: List[str], model_dir: str = DEFAULT_MODEL_DIR, max_evals: int = 64, top_k_delete: int = 3,
-) -> Dict[str, Any]:
-    """Quantitative PartitionSHAP evaluation: coverage rate + deletion faithfulness confidence drop."""
-    if not texts:
-        return {"xai_method": "PartitionSHAP", "num_evaluated": 0, "coverage_rate": 0.0, "mean_confidence_drop": 0.0}
-
-    explained, drops = 0, []
-    explainer = get_partition_shap_explainer(model_dir)
-    for raw_t in texts:
-        try:
-            cln = preprocess_text_advanced(str(raw_t or "")) or str(raw_t or "produk")
-            orig_probs = predict_proba_matrix([cln], model_dir=model_dir)[0]
-            pred_idx = int(np.argmax(orig_probs))
-            out = explainer([cln], max_evals=max_evals)
-            merged = _merge_subwords(out.data[0], out.values[0])
-            explained += 1
-
-            ranked = sorted(merged, key=lambda item: float(item[1][pred_idx]), reverse=True)
-            to_drop = {w.lower() for w, vec in ranked[:top_k_delete] if float(vec[pred_idx]) > 0}
-            if to_drop:
-                kept_words = [w for w in cln.split() if w.lower() not in to_drop]
-                masked_txt = " ".join(kept_words) if kept_words else "produk"
-                new_prob = float(predict_proba_matrix([masked_txt], model_dir=model_dir)[0][pred_idx])
-                drops.append(float(orig_probs[pred_idx]) - new_prob)
-            else:
-                drops.append(0.0)
-        except Exception:
-            continue
-
-    return {
-        "xai_method": "PartitionSHAP", "num_evaluated": len(texts), "coverage_rate": round(explained / len(texts), 4),
-        "mean_confidence_drop": round(float(np.mean(drops)) if drops else 0.0, 4),
-        "positive_faithfulness_rate": round(float(sum(1 for d in drops if d >= 0.0) / max(1, len(drops))), 4),
-    }

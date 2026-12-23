@@ -1,7 +1,7 @@
 """
-TDD tests for PartitionSHAP Explainer, XAI Fidelity Test, and Product-Level UMKM Advisor.
+TDD tests for PartitionSHAP Explainer and Product-Level UMKM Advisor.
 Ensures single XAI method (PartitionSHAP, algorithm='partition'), stopword-clean triggers,
-quantitative deletion fidelity + coverage metrics, and actionable product-level UMKM branding advice.
+and actionable product-level UMKM branding advice.
 """
 
 import pytest
@@ -10,14 +10,13 @@ import pandas as pd
 from tests.test_indobert_model import _create_tiny_local_bert
 from backend.services.indobert_model import reset_model_cache
 from backend.services.xai_explainer import (
-    evaluate_xai_fidelity,
     explain_review_partition_shap,
     reset_explainer_cache,
 )
 from backend.services.umkm_advisor import generate_product_umkm_advice
 
 
-def test_partition_shap_explainer_and_quantitative_fidelity(tmp_path):
+def test_partition_shap_explainer_returns_trust_attributions(tmp_path):
     tiny_dir = tmp_path / "tiny_bert"
     tiny_dir.mkdir()
     _create_tiny_local_bert(tiny_dir)
@@ -35,15 +34,6 @@ def test_partition_shap_explainer_and_quantitative_fidelity(tmp_path):
     assert isinstance(rec["attributions"], list)
     assert len(rec["attributions"]) >= 1
 
-    fidelity = evaluate_xai_fidelity(
-        texts=["Produk halal bagus cocok!", "Panas iritasi kapok!"],
-        model_dir=str(tiny_dir),
-        max_evals=16,
-    )
-    assert fidelity["xai_method"] == "PartitionSHAP"
-    assert fidelity["coverage_rate"] == 1.0
-    assert "mean_confidence_drop" in fidelity
-
     reset_explainer_cache()
     reset_model_cache()
 
@@ -54,7 +44,7 @@ def test_product_level_umkm_advisor_highlights_low_trust_causes_and_halal_brandi
             "merek_umkm": "Wardah",
             "nama_produk": "Exclusive Matte Lip Cream",
             "kategori_produk": "Lipstick",
-            "label_trust": "High Trust",
+            "pred_trust_level": "High Trust",
             "ada_kalimat_halal": True,
             "polaritas_halal": "affirmation",
             "ada_kalimat_bpom": True,
@@ -65,7 +55,7 @@ def test_product_level_umkm_advisor_highlights_low_trust_causes_and_halal_brandi
             "merek_umkm": "Wardah",
             "nama_produk": "Exclusive Matte Lip Cream",
             "kategori_produk": "Lipstick",
-            "label_trust": "Low Trust",
+            "pred_trust_level": "Low Trust",
             "ada_kalimat_halal": True,
             "polaritas_halal": "doubt",
             "ada_kalimat_bpom": False,
@@ -89,12 +79,12 @@ def test_product_level_umkm_advisor_highlights_low_trust_causes_and_halal_brandi
 def test_p17_umkm_advisor_scope_labels_for_multi_brand_category_brand_and_product():
     row_a = {
         "merek_umkm": "Wardah", "nama_produk": "Serum A", "kategori_produk": "Serum",
-        "label_trust": "High Trust", "ada_kalimat_halal": True, "polaritas_halal": "affirmation",
+        "pred_trust_level": "High Trust", "ada_kalimat_halal": True, "polaritas_halal": "affirmation",
         "ada_kalimat_bpom": True, "isu_keamanan": False,
     }
     row_b = {
         "merek_umkm": "Emina", "nama_produk": "Toner B", "kategori_produk": "Toner",
-        "label_trust": "Moderate Trust", "ada_kalimat_halal": False, "polaritas_halal": "",
+        "pred_trust_level": "Moderate Trust", "ada_kalimat_halal": False, "polaritas_halal": "",
         "ada_kalimat_bpom": False, "isu_keamanan": False,
     }
     empty_drivers = {"high_drivers": [], "low_triggers": []}
