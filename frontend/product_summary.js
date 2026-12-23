@@ -78,7 +78,7 @@
             <p><b>Saran komunikasi:</b> ${esc(adv.halal_branding_advice)}</p>
           </div>
         </div>
-      </article>`;
+      </article>${window.CHARM.sentimentPanelHtml(info)}`;
   }
 
   function resetProductSummary(productName) {

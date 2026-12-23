@@ -16,6 +16,7 @@ from backend.services.communication_aspects import extract_review_communication_
 from backend.services.halal_detector import analyze_halal_and_safety_sentences
 from backend.services.preprocessor import normalize_text_key, preprocess_text_advanced
 from backend.services.sentiment_annotator import assign_text_sentiment_label
+from backend.services.sentiment_summary import dominant_aspect, stored_confidence, summarize_sentiment
 from backend.services.trust_annotator import assign_text_trust_label
 from backend.services.trust_summary import TRUST_LEVELS, familiar_words, reason_vocabulary, summarize_trust
 from backend.services.umkm_advisor import generate_product_umkm_advice
@@ -73,6 +74,8 @@ def build_product_detail_response(
             "source_platform": str(row.get("sumber_api") or "Female Daily"),
             "trust_label": t_lbl,
             "confidence": predicted_confidence(row, shap_rec),
+            "sentiment_label": row.get("pred_sentiment") if isinstance(row.get("pred_sentiment"), str) else None,
+            "sentiment_confidence": stored_confidence(row, "conf_sentiment"),
             "has_halal_sentence": bool(row.get("ada_kalimat_halal")),
             "halal_polarity": str(row.get("polaritas_halal") or ""),
             "has_bpom_sentence": bool(row.get("ada_kalimat_bpom")),
@@ -90,7 +93,8 @@ def build_product_detail_response(
         "product_info": {
             "brand_name": b_str, "product_name": p_str, "category_name": c_str, "total_reviews": total_all,
             "avg_rating": round(float(sub["rating_bintang"].mean() or 5.0), 2),
-            **summarize_trust(sub),
+            **summarize_trust(sub), **summarize_sentiment(sub),
+            "dominant_aspect": dominant_aspect(trust_dimensions, total_all),
             "halal_sentence_count": int(len(halal_rows)),
             "halal_affirmation_count": int((halal_rows["polaritas_halal"] == "affirmation").sum()) if not halal_rows.empty else 0,
             "halal_doubt_count": int((halal_rows["polaritas_halal"] == "doubt").sum()) if not halal_rows.empty else 0,

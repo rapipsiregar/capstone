@@ -79,6 +79,7 @@
             </div>
             <p class="review-text">${r.highlighted_html}</p>
             <div class="review-reason">${buildReviewReason(r, esc)}</div>
+            ${window.CHARM.certaintyHtml(r)}
             ${window.CHARM.reviewWordsHtml(r.review_id)}
           </article>`;
       }).join('');

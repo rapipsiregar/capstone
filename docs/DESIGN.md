@@ -72,6 +72,8 @@ Panel ini mengimplementasikan tata letak **Zona 3** pada `./wireframe/kerangka_p
    - Grafik dibangun memakai elemen HTML/CSS semantik dan atribut aksesibilitas, bukan `<canvas>` `Chart.js`.
    - *Alasan:* menjamin keselarasan piksel 3 kolom antara grup batang dan tabel sub-ringkasan 7 aspek di bawahnya, ketajaman huruf `Inter` di semua kepadatan layar, ketiadaan beban jaringan CDN tambahan, serta kemudahan *reflow* vertikal di layar ponsel.
 
+6. **Panel Sentimen & Aspek yang Paling Dibahas (`../frontend/product_sentiment.js`):** berdampingan dengan panel Halal/BPOM di 1440 dan menumpuk di 768 ke bawah, dengan tinggi yang sama agar tepi baris rata. Warna mengikuti tingkat kepercayaan (hijau, oker, merah) dan selalu disertai nama kelas. *Alasan:* keduanya sama-sama ringkasan isi ulasan, jadi bisa dibandingkan dalam satu pandangan. Keyakinan sistem ditulis sebagai teks kecil di kartu ulasan, bukan lencana, supaya tidak terbaca sebagai tingkat kepercayaan publik.
+
 ## 5. Tipografi & Skala Ukuran Ketat
 
 - **Tipografi tunggal layar kerja:** `Inter` (Google Fonts) dengan fallback `system-ui, sans-serif`; seluruh angka statistik, persentase, dan rincian aspek wajib memakai `font-variant-numeric: tabular-nums`. *Alasan:* keterbacaan tinggi pada tabel angka padat dan keseragaman lebar digit saat membandingkan positif vs keluhan.
