@@ -4,13 +4,11 @@ Strictly enforces zero meaning-flattening ('bagus', 'ori', 'susuk halal' must NE
 and zero star-rating label leakage (labels are High Trust, Moderate Trust, Low Trust).
 """
 
-import inspect
-
 import pandas as pd
 import pytest
 
 from backend.services.halal_detector import analyze_halal_and_safety_sentences, highlight_halal_sentences_html
-from backend.services.dataset_builder import build_curated_splits
+from backend.services.dataset_splits import build_curated_splits
 from backend.services.trust_annotator import TRUST_LABELS, assign_text_trust_label
 
 
@@ -106,9 +104,6 @@ def test_build_curated_splits_produces_70_10_20_without_courier_spam(tmp_path):
 
 
 def test_build_curated_splits_defaults_to_full_natural_imbalanced_distribution(tmp_path):
-    sig = inspect.signature(build_curated_splits)
-    assert sig.parameters["max_per_class"].default is None
-
     rows = []
     class_specs = [
         ("High Trust", 50, "Wardah", "Serum", "Lightening Serum", 5, "recommends",

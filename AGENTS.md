@@ -58,7 +58,7 @@ Kosmetik Halal/
 │   ├── used/                       <-- Satu-satunya data aktif (5 brand UMKM Halal & BPOM, Opsi 1B: 19.485 ulasan)
 │   │   ├── raw/                    <-- 1. Mentah: cosmetics_reviews_umkm.csv (5 brand, 190 produk, 38 kategori)
 │   │   ├── processed/              <-- 2. Bersih + label: catalog_reviews_umkm.csv (dibaca dashboard)
-│   │   └── splits/                 <-- 3. Siap latih: train/val/test.csv (70/10/20 alami dari 17.869 trainable: 12.508 / 1.787 / 3.574; diabaikan git)
+│   │   └── splits/                 <-- 3. Siap latih: train/val/test.csv (70/10/20 dari 19.477 ulasan: 13.633 / 1.948 / 3.896) + aspect_extra_train.csv dari arsip, khusus latih aspek (diabaikan git)
 │   └── archive/                    <-- Arsip terisolasi 245/240 brand lama (340.993 & 336.482 baris; diabaikan git)
 ├── models/                         <-- Model & Explainable AI
 │   ├── indobert_trust/             <-- Model Tunggal Fine-Tuned IndoBERT 3 Kelas Trust (bobot diabaikan git)
@@ -68,7 +68,7 @@ Kosmetik Halal/
 │   ├── main.py                     <-- Entrypoint Server FastAPI (REST API + Static Web UI)
 │   ├── config.py                   <-- Satu-satunya sumber path data & model (bisa di-override via .env)
 │   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, evaluation
-│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service
+│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service
 ├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, gold_set_kappa.py, benchmark_efficiency.py
 ├── tests/                          <-- Test Suite pytest (TDD, 73 test)
 └── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, dimension_chart.js, detail_xai.js, favicon.svg, images/products/)

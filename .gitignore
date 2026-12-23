@@ -22,6 +22,7 @@ venv/
 models/shap_cache.json
 data/archive/
 data/used/splits/
+data/used/splits_v1/
 
 # Hanya lokal: memuat nama pengulas (repo publik) dan dokumen kampus (NIM, tanda tangan)
 data/used/raw/

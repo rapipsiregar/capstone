@@ -126,7 +126,7 @@ def test_trained_indobert_meets_85_percent_target_and_partition_shap_works() -> 
     assert ev["xai_fidelity"]["xai_method"] == "PartitionSHAP"
     assert ev["xai_fidelity"]["coverage_rate"] >= 0.95
     assert ev["xai_fidelity"]["mean_confidence_drop"] > 0
-    test_rows = len(pd.read_csv(ROOT / "data" / "used" / "splits" / "test.csv", usecols=["label_trust"]))
+    test_rows = len(pd.read_csv(ROOT / ev.get("splits_dir", "data/used/splits_v1") / "test.csv", usecols=["label_trust"]))
     assert ev["num_test_samples"] == test_rows
 
     idiom = "Wah gila glowing banget kayak pakai susuk halal!"
@@ -184,8 +184,8 @@ def test_training_history_uses_non_uniform_class_weights() -> None:
     assert len(weights) == 3
     assert weights != [1.0, 1.0, 1.0]
     assert weights[0] > weights[1] > weights[2] > 0, f"Expected Low > Moderate > High weight, got {weights}"
-    train_len = len(pd.read_csv(ROOT / "data" / "used" / "splits" / "train.csv", usecols=["label_trust"]))
-    val_len = len(pd.read_csv(ROOT / "data" / "used" / "splits" / "val.csv", usecols=["label_trust"]))
+    train_len = len(pd.read_csv(ROOT / hist.get("splits_dir", "data/used/splits_v1") / "train.csv", usecols=["label_trust"]))
+    val_len = len(pd.read_csv(ROOT / hist.get("splits_dir", "data/used/splits_v1") / "val.csv", usecols=["label_trust"]))
     assert hist.get("train_samples") == train_len
     assert hist.get("val_samples") == val_len
 

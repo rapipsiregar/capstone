@@ -54,8 +54,8 @@ def test_sentiment_never_reads_star_rating() -> None:
     assert "rating_bintang" not in inspect.getsource(sentiment_annotator)
     rows = pd.read_csv(CATALOG_CSV_PATH, keep_default_na=False).sample(200, random_state=3)
     flipped = rows.assign(rating_bintang=6 - rows["rating_bintang"].astype(int))
-    original, _ = annotate_catalog_dataframe(rows)
-    changed, _ = annotate_catalog_dataframe(flipped)
+    original = annotate_catalog_dataframe(rows)
+    changed = annotate_catalog_dataframe(flipped)
     assert original["label_sentimen"].tolist() == changed["label_sentimen"].tolist()
 
 

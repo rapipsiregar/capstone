@@ -143,19 +143,3 @@ def assign_text_trust_label(raw_text: str, reg: Optional[Dict[str, Any]] = None)
     if pos_hits >= 1 and adverse_hits == 0 and hedge_hits == 0:
         return "High Trust"
     return "Moderate Trust"
-
-
-def is_informative_training_row(raw_text: str, clean_text: str, label: str, rating: int, recommend: str) -> bool:
-    """Excludes untested courier/preloved rows and blatant star-vs-text contradictions from ML splits."""
-    if UNTESTED_OR_COURIER_ONLY_RE.search(raw_text) or len(clean_text.split()) < 5:
-        return False
-    not_rec = "does not recommend" in str(recommend or "").lower()
-    if label == "High Trust" and (rating <= 2 or not_rec):
-        return False
-    if label == "Low Trust" and rating >= 4 and not not_rec:
-        return False
-    if label == "Moderate Trust" and (rating == 5 or rating <= 2 or not_rec):
-        tl = re.sub(r"([a-z])\1{2,}", r"\1", str(raw_text or "").lower())
-        if not HEDGE_RE.search(tl) and count_unnegated_cues(tl, ADVERSE_RE) == 0:
-            return False
-    return True

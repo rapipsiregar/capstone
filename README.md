@@ -28,7 +28,8 @@ Kosmetik Halal/
 │       ├── __init__.py
 │       ├── aspect_lexicon.py           # Pemetaan baku Tabel 3.1 & leksikon regex 7 aspek komunikasi
 │       ├── sentiment_annotator.py      # Rubrik silver label sentimen dari teks (tanpa rating)
-│       ├── dataset_builder.py          # Anotasi katalog & pembagian train/val/test
+│       ├── dataset_builder.py          # Anotasi katalog (trust, sentimen, 7 aspek)
+│       ├── dataset_splits.py           # Split bersama 70/10/20 & data latih arsip khusus aspek
 │       ├── aspect_polarity.py          # Pembeda keluhan produk vs kondisi kulit awal, membaik, atau negasi
 │       ├── catalog_queries.py          # Query direktori brand, daftar produk & penjelasan bahasa UMKM
 │       ├── communication_aspects.py    # Pemecah klausa kontras, arah 7 aspek, agregator 3 dimensi, & tag
