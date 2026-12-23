@@ -7,7 +7,7 @@ client = TestClient(app)
 def test_read_root_serves_web_dashboard():
     response = client.get("/")
     assert response.status_code == 200
-    assert "CHARM" in response.text
+    assert "Sensereine" in response.text
     assert "Brand UMKM Kosmetik Halal" in response.text
     assert "Daftar Brand Kosmetik Lokal" not in response.text
 

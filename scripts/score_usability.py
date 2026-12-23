@@ -1,5 +1,5 @@
 """
-ISO 9241-11 Usability Scorer for the CHARM field test with UMKM respondents (<= 256 LOC).
+ISO 9241-11 Usability Scorer for the Sensereine field test with UMKM respondents (<= 256 LOC).
 Reads the filled time sheet and questionnaire; blank rows are ignored and never replaced with values.
 """
 

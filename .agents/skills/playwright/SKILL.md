@@ -2,12 +2,12 @@
 name: playwright
 description: >-
   Browser automation, responsive visual verification (1440px, 768px, 390px), console error auditing,
-  and end-to-end UI testing for the CHARM Web Dashboard using Microsoft Playwright (Python .venv & @playwright/mcp).
+  and end-to-end UI testing for the Sensereine Web Dashboard using Microsoft Playwright (Python .venv & @playwright/mcp).
 ---
 
 # Skill: Microsoft Playwright UI & E2E Verification
 
-Gunakan skill ini untuk memverifikasi antarmuka Web Dashboard CHARM (`http://127.0.0.1:8000`) secara otomatis menggunakan Chromium asli tanpa bergantung pada pengaturan manual *Chrome Remote Debugging*.
+Gunakan skill ini untuk memverifikasi antarmuka Web Dashboard Sensereine (`http://127.0.0.1:8000`) secara otomatis menggunakan Chromium asli tanpa bergantung pada pengaturan manual *Chrome Remote Debugging*.
 
 ## 1. Kanal Eksekusi yang Tersedia
 - **MCP Server (`playwright-mcp`)**: Terdaftar di plugin Antigravity `C:\Users\rafif\.gemini\config\plugins\playwright` (`npx.cmd -y @playwright/mcp@latest`).

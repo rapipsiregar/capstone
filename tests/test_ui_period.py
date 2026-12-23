@@ -69,7 +69,7 @@ def test_every_offered_year_shows_reviews(open_page, brand, product) -> None:
 def test_years_of_the_previous_product_are_gone_while_the_next_one_loads(open_page) -> None:
     page = open_page(ROUTE, 1440)
     page.route(data_request("product-detail"), lambda route: None)
-    page.evaluate("CHARM.navigate('/raiku-beauty/produk/pressed-powder-review')")
+    page.evaluate("Sensereine.navigate('/raiku-beauty/produk/pressed-powder-review')")
     page.wait_for_function("() => document.querySelector('#selPeriod').options.length === 1")
     page.unroute(data_request("product-detail"))
 
@@ -78,6 +78,6 @@ def test_period_resets_when_another_product_is_opened(open_page) -> None:
     page = open_page(ROUTE, 1440)
     page.select_option("#selPeriod", "2020")
     page.wait_for_function("() => document.querySelector('.product-title .muted').textContent.includes('33 ulasan')")
-    page.evaluate("CHARM.navigate('/raiku-beauty/produk/pressed-powder-review')")
+    page.evaluate("Sensereine.navigate('/raiku-beauty/produk/pressed-powder-review')")
     page.wait_for_function("() => document.querySelector('#productHeader h1').textContent === 'Pressed Powder' && document.querySelector('.product-verdict')")
     assert page.input_value("#selPeriod") == "" and "591 ulasan" in page.inner_text(".product-title .muted")

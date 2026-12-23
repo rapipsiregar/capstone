@@ -1,5 +1,5 @@
 /**
- * CHARM Level 3 Product Detail (Top Trust Conclusion + Halal/BPOM Conclusion +
+ * Sensereine Level 3 Product Detail (Top Trust Conclusion + Halal/BPOM Conclusion +
  * Bottom Per-Review Trust Determiners) (<= 256 LOC).
  */
 (function () {
@@ -28,23 +28,23 @@
   }
 
   async function loadProductDetail() {
-    const { esc, fmt, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager } = window.CHARM;
+    const { esc, fmt, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager } = window.Sensereine;
     const reqId = ++detailReqSeq;
     const list = document.getElementById('reviewList');
     document.getElementById('productDimensionsPanel').hidden = false;
 
     document.getElementById('crumbProdBrandLink').textContent = detailState.brand || 'Brand';
-    document.getElementById('crumbProdBrandLink').href = window.CHARM.brandHref(detailState.brand);
+    document.getElementById('crumbProdBrandLink').href = window.Sensereine.brandHref(detailState.brand);
     document.getElementById('crumbProdName').textContent = detailState.product;
 
-    window.CHARM.renderProductDimensionsLoading();
+    window.Sensereine.renderProductDimensionsLoading();
     list.innerHTML = '<div class="state-box">Memuat konklusi produk dan daftar ulasan pembeli...</div>';
 
     const qs = new URLSearchParams({ product: detailState.product, page: detailState.page, limit: 8 });
     if (detailState.brand) qs.set('brand', detailState.brand);
     if (detailState.trust) qs.set('trust_filter', detailState.trust);
     if (detailState.claimOnly) qs.set('claim_only', 'true');
-    window.CHARM.setPeriodQuery(qs, detailState.year);
+    window.Sensereine.setPeriodQuery(qs, detailState.year);
 
     try {
       const data = await apiGet(`/product-detail?${qs}`);
@@ -52,17 +52,17 @@
       const info = data.product_info;
 
       document.getElementById('crumbProdBrandLink').textContent = info.brand_name;
-      document.getElementById('crumbProdBrandLink').href = window.CHARM.brandHref(info.brand_name);
+      document.getElementById('crumbProdBrandLink').href = window.Sensereine.brandHref(info.brand_name);
       document.getElementById('crumbProdName').textContent = info.product_name;
-      document.title = `${info.product_name} (${info.brand_name}) | CHARM`;
+      document.title = `${info.product_name} (${info.brand_name}) | Sensereine`;
 
-      window.CHARM.fillPeriodOptions(data.period.available_years, detailState.year);
+      window.Sensereine.fillPeriodOptions(data.period.available_years, detailState.year);
       if (info.total_reviews) {
-        window.CHARM.renderProductHeader(info, data.umkm_advice);
-        window.CHARM.renderHalalConclusion(info, data.umkm_advice);
-        window.CHARM.renderProductDimensions(info.trust_dimensions || [], info.total_reviews);
+        window.Sensereine.renderProductHeader(info, data.umkm_advice);
+        window.Sensereine.renderHalalConclusion(info, data.umkm_advice);
+        window.Sensereine.renderProductDimensions(info.trust_dimensions || [], info.total_reviews);
       } else {
-        window.CHARM.renderEmptyPeriod(info, detailState.year, () => { Object.assign(detailState, { year: '', page: 1 }); loadProductDetail(); });
+        window.Sensereine.renderEmptyPeriod(info, detailState.year, () => { Object.assign(detailState, { year: '', page: 1 }); loadProductDetail(); });
       }
 
       document.getElementById('productReviewsHeading').textContent =
@@ -87,8 +87,8 @@
             </div>
             <p class="review-text">${r.highlighted_html}</p>
             <div class="review-reason">${buildReviewReason(r, esc)}</div>
-            ${window.CHARM.certaintyHtml(r)}
-            ${window.CHARM.reviewWordsHtml(r.review_id)}
+            ${window.Sensereine.certaintyHtml(r)}
+            ${window.Sensereine.reviewWordsHtml(r.review_id)}
           </article>`;
       }).join('');
 
@@ -98,7 +98,7 @@
       });
     } catch (err) {
       if (reqId !== detailReqSeq) return;
-      window.CHARM.renderProductDimensionsError(err.message, loadProductDetail);
+      window.Sensereine.renderProductDimensionsError(err.message, loadProductDetail);
       list.innerHTML = `<div class="state-box"><span>Gagal memuat rincian produk (${esc(err.message)}).</span><button type="button" class="btn btn-outline" id="btnRetryProd">Coba Lagi</button></div>`;
       document.getElementById('btnRetryProd')?.addEventListener('click', loadProductDetail);
     }
@@ -107,18 +107,18 @@
   function openProduct(brand, product) {
     if (detailState.brand !== brand || detailState.product !== product) {
       Object.assign(detailState, { brand, product, trust: '', claimOnly: false, year: '', page: 1 });
-      window.CHARM.fillPeriodOptions([], '');
+      window.Sensereine.fillPeriodOptions([], '');
       document.getElementById('selDetailTrust').value = '';
       document.getElementById('chkDetailClaim').checked = false;
     }
-    window.CHARM.resetProductSummary(product);
+    window.Sensereine.resetProductSummary(product);
     loadProductDetail();
   }
 
-  window.CHARM = Object.assign(window.CHARM || {}, { openProduct });
+  window.Sensereine = Object.assign(window.Sensereine || {}, { openProduct });
 
   document.addEventListener('DOMContentLoaded', () => {
-    window.CHARM.initDialogAndForms();
+    window.Sensereine.initDialogAndForms();
     document.getElementById('selPeriod').addEventListener('change', e => {
       Object.assign(detailState, { year: e.target.value, page: 1 });
       loadProductDetail();

@@ -59,7 +59,7 @@ def test_missing_page_is_honest_and_leads_home(open_page, width) -> None:
 def test_browser_builds_the_same_address_as_the_server(open_page) -> None:
     pairs = pd.read_csv(config.CATALOG_CSV_PATH, usecols=["merek_umkm", "nama_produk"]).drop_duplicates().values.tolist()
     page = open_page("/", 1440)
-    assert page.evaluate("rows => rows.map(([b, p]) => CHARM.productHref(b, p))", pairs) == [product_path(b, p) for b, p in pairs]
+    assert page.evaluate("rows => rows.map(([b, p]) => Sensereine.productHref(b, p))", pairs) == [product_path(b, p) for b, p in pairs]
 
 
 def test_ctrl_click_opens_a_new_tab(open_page) -> None:

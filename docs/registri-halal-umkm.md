@@ -1,6 +1,6 @@
 # Registri Bukti Halal, BPOM, dan Skala UMKM
 
-Catatan bukti untuk kelima brand CHARM. Seluruh pengecekan dilakukan pada **23 Desember 2026**. Yang tidak ditemukan ditulis "belum ditemukan", bukan diperkirakan.
+Catatan bukti untuk kelima brand Sensereine. Seluruh pengecekan dilakukan pada **23 Desember 2026**. Yang tidak ditemukan ditulis "belum ditemukan", bukan diperkirakan.
 
 **Kesimpulan:** kelima brand memiliki produk yang tercatat di direktori sertifikat halal resmi BPJPH. Empat brand memiliki nomor notifikasi di situs resmi BPOM, sedangkan Raiku Beauty belum ditemukan di sana. Bukti resmi skala usaha (UMKM) belum ditemukan untuk satu pun brand. Rincian ke-188 produk katalog ada di [registri-produk.csv](./registri-produk.csv).
 
@@ -20,7 +20,7 @@ Catatan bukti untuk kelima brand CHARM. Seluruh pengecekan dilakukan pada **23 D
 
 Cara membaca tabel:
 
-- Sertifikat berlaku untuk produk yang tercantum di direktori. Bukti ini **tidak** berarti seluruh 188 produk di katalog CHARM bersertifikat; hasil pencocokan per produk ada di bagian 4.
+- Sertifikat berlaku untuk produk yang tercantum di direktori. Bukti ini **tidak** berarti seluruh 188 produk di katalog Sensereine bersertifikat; hasil pencocokan per produk ada di bagian 4.
 - Pemegang sertifikat umumnya pabrik pembuat, bukan pemilik brand.
 - Pencarian "roro mendut" memberi 134 baris, 98 di antaranya milik CV. MAGICSKIN. Sisanya produk makanan perusahaan lain dan tidak dihitung.
 
@@ -38,7 +38,7 @@ Sumber: [cekbpom.pom.go.id/produk-kosmetika](https://cekbpom.pom.go.id/produk-ko
 
 - **Raiku Beauty:** pencarian "Raiku" memberi 123 baris, tetapi semuanya merek lain (`FLORAIKU` 122, `RAIKUSIH` 1). Pencarian "Raiku Beauty" dan pencarian nama produk "Raiku" kosong. Nomor `NA18181900531` untuk `Raiku Brightening Serum`, yang tertulis di [ulasan blog tahun 2019](https://www.ratnasaripevensie.com/2019/03/review-raiku-brightening-serum.html), juga sudah tidak tercatat di situs BPOM. Pencarian pendaftar "Cantik Anugerah Pesona" (pemilik brand menurut blog yang sama) kosong. Penyebabnya tidak diketahui; nomor pada kemasan terbaru perlu dicek langsung.
 - **Roro Mendut:** ada 8 nomor lain dengan merek `ROROMENDUT BIBIT PUTIH`, di luar 113 nomor pada tabel.
-- **Izin dicabut:** BPOM mencabut izin edar `RORO MENDUT Adas Delima Breast Serum` (`NA18240105511`) karena promosinya melanggar norma kesusilaan, menurut [siaran pers BPOM 5 Maret 2026](https://www.pom.go.id/siaran-pers/bpom-cabut-izin-edar-8-kosmetik-kewanitaan-yang-melanggar-norma-kesusilaan). Produk bernama sama ada di katalog CHARM. Produk lain, `Adas Delima Sculpup Breast Serum` (`NA18250110833`), masih tercatat.
+- **Izin dicabut:** BPOM mencabut izin edar `RORO MENDUT Adas Delima Breast Serum` (`NA18240105511`) karena promosinya melanggar norma kesusilaan, menurut [siaran pers BPOM 5 Maret 2026](https://www.pom.go.id/siaran-pers/bpom-cabut-izin-edar-8-kosmetik-kewanitaan-yang-melanggar-norma-kesusilaan). Produk bernama sama ada di katalog Sensereine. Produk lain, `Adas Delima Sculpup Breast Serum` (`NA18250110833`), masih tercatat.
 - Nomor notifikasi berlaku per produk; hasil pencocokan ada di bagian 4.
 
 ## 3. Skala UMKM

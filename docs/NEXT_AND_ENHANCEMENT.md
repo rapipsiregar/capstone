@@ -1,6 +1,6 @@
 # Next Tasks & Enhancement Backlog
 
-Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek CHARM, Capstone Design Kosmetik Halal, mengikuti aturan workflow `../AGENTS.md` (termasuk Peran Eksekusi). Jika laptop ditutup atau sesi berpindah, cukup ketik `n` (1 task) atau `n{x}` (misal `n3`) pada sesi berikutnya untuk melanjutkan otomatis dari kotak `[ ]` pertama di bawah.
+Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek Sensereine, Capstone Design Kosmetik Halal, mengikuti aturan workflow `../AGENTS.md` (termasuk Peran Eksekusi). Jika laptop ditutup atau sesi berpindah, cukup ketik `n` (1 task) atau `n{x}` (misal `n3`) pada sesi berikutnya untuk melanjutkan otomatis dari kotak `[ ]` pertama di bawah.
 
 ## Aturan Dokumen
 

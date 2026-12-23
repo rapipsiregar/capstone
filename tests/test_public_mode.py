@@ -102,7 +102,7 @@ def test_other_sites_are_not_allowed_to_read_answers(client):
 def test_requests_per_visitor_are_limited(monkeypatch):
     now = data_links.time.time()
     monkeypatch.setattr(data_links.time, "time", lambda: now)
-    app = create_app(public=True, rate_limit=3)
+    app = create_app(public=True, rate_limit=data_links.NEW_ANSWER_WEIGHT + 2)
     link = data_links.issue_links()["links"]["brands"]
     one, other = TestClient(app, client=("10.0.0.1", 1)), TestClient(app, client=("10.0.0.2", 1))
     assert [one.get(link).status_code for _ in range(4)] == [200, 200, 200, 429]

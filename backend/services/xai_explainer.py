@@ -6,7 +6,8 @@ in xai_fidelity.py.
 
 import hashlib, html, json, os, re, threading
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
-import numpy as np, shap
+import numpy as np
+from backend import config
 from backend.config import SHAP_CACHE_PATH
 from backend.services.halal_detector import analyze_halal_and_safety_sentences, split_review_sentences
 from backend.services.indobert_model import DEFAULT_MODEL_DIR, load_classifier, predict_proba_matrix
@@ -26,7 +27,7 @@ STOPWORDS = {
 }
 POS_ONLY = {"halal", "bpom", "mui", "bpjph", "aman", "terjamin", "bagus", "suka", "nyaman", "lembut", "halus", "cerah", "lembab", "melembabkan", "bersih", "awet", "ringan", "murah", "terjangkau", "enak", "kilap"}
 NEG_ONLY = {"iritasi", "perih", "panas", "bruntusan", "beruntusan", "jerawat", "jerawatan", "breakout", "kering", "ketarik", "mengelupas", "kusam", "lengket", "gatal", "merah", "bahaya", "merkuri", "rusak"}
-_EXPLAINER_CACHE: Dict[str, shap.Explainer] = {}
+_EXPLAINER_CACHE: Dict[str, Any] = {}
 _DISK_CACHE: Optional[Dict[str, Dict[str, Any]]] = None
 # shap keeps the review being explained on the explainer itself, so requests must take turns
 SHAP_LOCK = threading.RLock()
@@ -43,8 +44,10 @@ def text_md5(text: str) -> str:
     return hashlib.md5(str(text or "").strip().encode("utf-8")).hexdigest()
 
 
-def get_partition_shap_explainer(model_dir: str = DEFAULT_MODEL_DIR) -> shap.Explainer:
+def get_partition_shap_explainer(model_dir: str = DEFAULT_MODEL_DIR) -> Any:
     """Initializes and caches an explicit PartitionSHAP text explainer (algorithm='partition')."""
+    import shap  # loaded only when a model runs; the public server never needs it
+
     if model_dir not in _EXPLAINER_CACHE:
         model, tokenizer = load_classifier(model_dir)
 
@@ -170,7 +173,7 @@ def get_or_compute_shap(
     key = text_md5(raw_text)
     if key in cache:
         return cache[key]
-    if not compute_if_missing:
+    if not compute_if_missing or not config.RUN_MODEL_ON_REQUEST:
         return None
     with SHAP_LOCK:
         if key not in cache:

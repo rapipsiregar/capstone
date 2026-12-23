@@ -1,16 +1,14 @@
 """
 IndoBERT Inference Service for the three single-task models (sentiment, 7 aspects, trust) (<= 256 LOC).
 Keeps each model folder loaded once; training and evaluation live in indobert_training.py and
-indobert_evaluation.py.
+indobert_evaluation.py. PyTorch and Transformers load on first use, so a server without model work stays light.
 """
 
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from backend.config import MODEL_DIR
-from backend.services.indobert_utils import collect_probabilities, get_device
 from backend.services.model_targets import DEFAULT_MAX_LENGTH, load_training_history
 from backend.services.preprocessor import preprocess_text_advanced
 from backend.services.trust_annotator import TRUST_ID_TO_LABEL
@@ -28,6 +26,9 @@ def reset_model_cache() -> None:
 def _load(model_dir: str) -> Tuple[Any, Any, int]:
     """Loads one model folder once, with the token limit it was trained with."""
     if model_dir not in _LOADED:
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        from backend.services.indobert_utils import get_device
+
         model = AutoModelForSequenceClassification.from_pretrained(model_dir).to(get_device()).eval()
         max_length = int(load_training_history(model_dir).get("max_length", DEFAULT_MAX_LENGTH))
         _LOADED[model_dir] = (model, AutoTokenizer.from_pretrained(model_dir), max_length)
@@ -44,6 +45,8 @@ def predict_proba_matrix(
     cleaned_texts: List[str], model_dir: str = DEFAULT_MODEL_DIR, max_length: Optional[int] = None,
 ) -> np.ndarray:
     """Computes (N, labels) probabilities: softmax for sentiment and trust, sigmoid for aspects."""
+    from backend.services.indobert_utils import collect_probabilities
+
     model, tokenizer, trained_length = _load(model_dir)
     multi_label = model.config.problem_type == "multi_label_classification"
     return collect_probabilities(model, tokenizer, cleaned_texts, max_length or trained_length, multi_label)

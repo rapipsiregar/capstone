@@ -1,5 +1,5 @@
 """
-Focal Losses, Class Weights, Threshold Selection, and Batching Helpers for CHARM IndoBERT.
+Focal Losses, Class Weights, Threshold Selection, and Batching Helpers for Sensereine IndoBERT.
 Implements CD-3 equations 4 (class weights), 5 (softmax focal loss), and 6 (binary focal loss) (<= 256 LOC).
 """
 

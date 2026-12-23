@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 200 200" role="img" aria-label="Sensereine">
+<title>Sensereine</title>
+<rect width="200" height="200" rx="44" fill="#22304A"/>
+<g transform="translate(24 24) scale(.76)">
+<g transform="rotate(-68 100 124) translate(100 124) scale(0.84) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="7"/>
+</g>
+<g transform="rotate(68 100 124) translate(100 124) scale(0.84) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="7"/>
+</g>
+<g transform="rotate(-36 100 124) translate(100 124) scale(0.94) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="7"/>
+</g>
+<g transform="rotate(36 100 124) translate(100 124) scale(0.94) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="7"/>
+</g>
+<g transform="rotate(0 100 124) translate(100 124) scale(1) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#D9B779" stroke="#22304A" stroke-width="7"/>
+</g>
+<path d="M14 134C46 160 154 160 186 134C164 188 36 188 14 134Z" fill="#EFE4CC" stroke="#22304A" stroke-width="7" paint-order="stroke"/>
+<path d="M44 156L34 168M71 169L65 183M100 173V188M129 169L135 183M156 156L166 168" fill="none" stroke="#EFE4CC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+</svg>

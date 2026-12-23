@@ -1,6 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="CHARM">
-  <title>CHARM</title>
-  <rect x="4" y="4" width="56" height="56" rx="14" fill="#2F5D56"/>
-  <path d="M32 14C23 25 18 32.5 18 39.5a14 14 0 0 0 28 0C46 32.5 41 25 32 14Z" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linejoin="round"/>
-  <path d="M26 39a6 6 0 0 0 6 6" fill="none" stroke="#EAF3EE" stroke-width="3.2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 200 200" role="img" aria-label="Sensereine">
+<title>Sensereine</title>
+<rect width="200" height="200" rx="44" fill="#22304A"/>
+<g transform="translate(16 16) scale(.84)">
+<g transform="rotate(-68 100 124) translate(100 124) scale(0.84) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="10"/>
+</g>
+<g transform="rotate(68 100 124) translate(100 124) scale(0.84) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="10"/>
+</g>
+<g transform="rotate(-36 100 124) translate(100 124) scale(0.94) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="10"/>
+</g>
+<g transform="rotate(36 100 124) translate(100 124) scale(0.94) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#EFE4CC" stroke="#22304A" stroke-width="10"/>
+</g>
+<g transform="rotate(0 100 124) translate(100 124) scale(1) translate(-100 -124)">
+<path d="M100 124C62 112 54 66 100 22C146 66 138 112 100 124Z" fill="#D9B779" stroke="#22304A" stroke-width="10"/>
+</g>
+<path d="M14 134C46 160 154 160 186 134C164 188 36 188 14 134Z" fill="#EFE4CC" stroke="#22304A" stroke-width="7" paint-order="stroke"/>
+</g>
 </svg>

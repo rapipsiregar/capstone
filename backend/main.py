@@ -1,10 +1,12 @@
 """
-CHARM FastAPI Entrypoint.
+Sensereine FastAPI Entrypoint.
 Serves the Web Dashboard. The public server (default) opens only the pages, their files, and short-lived data links;
 /docs, /api/v1, and adding products exist only with APP_MODE=development (<= 256 LOC).
 """
 
+from contextlib import asynccontextmanager
 import os
+from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -14,10 +16,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend import config
+from backend.api.answer_cache import AnswerCache
 from backend.api.browser_protection import BrowserProtection
 from backend.api.data_links import INTERNAL_PREFIX, DataLinkGate, add_links
 from backend.api.routes import get_catalog_df, page_data_router, router as development_router
 from backend.services.page_urls import resolve_page
+from backend.services.trust_summary import familiar_words
+from backend.services.xai_explainer import load_shap_cache
+from backend.services.xai_targets import TARGET_CACHE_PATHS, load_target_cache
 
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 API_PREFIX = "/api/v1"
@@ -66,16 +72,28 @@ def _add_pages(app: FastAPI, json_prefixes: tuple) -> None:
     app.mount("/", StaticFiles(directory=FRONTEND_DIR), name="frontend")
 
 
+@asynccontextmanager
+async def _read_everything_first(app: FastAPI) -> AsyncIterator[None]:
+    """Reads the catalog and the stored explanations before the first visitor, so that a crowd never waits for files."""
+    familiar_words(get_catalog_df())
+    load_shap_cache()
+    for target in TARGET_CACHE_PATHS:
+        load_target_cache(target, with_weights=config.RUN_MODEL_ON_REQUEST)
+    yield
+
+
 def create_app(public: bool, rate_limit: int = config.RATE_LIMIT_PER_MINUTE) -> FastAPI:
     """Builds the server; everything closed to the public is left out instead of merely refused."""
     closed = {"docs_url": None, "redoc_url": None, "openapi_url": None} if public else {}
     app = FastAPI(
-        title="CHARM - Analisis Kepercayaan Publik Kosmetik Halal",
+        title="Sensereine - Analisis Kepercayaan Publik Kosmetik Halal",
         description="Aplikasi NLP IndoBERT & PartitionSHAP untuk Analisis Kepercayaan Publik terhadap Komunikasi UMKM Kosmetik Halal",
         version="2.0.0",
+        lifespan=_read_everything_first,
         **closed,
     )
-    app.add_middleware(DataLinkGate, rate_limit=rate_limit)
+    cache = AnswerCache(config.ANSWER_CACHE_MB * 1024 * 1024) if public else None  # development can add products
+    app.add_middleware(DataLinkGate, rate_limit=rate_limit, cache=cache)
     app.include_router(page_data_router, prefix=INTERNAL_PREFIX, include_in_schema=False)
     if public:
         app.add_middleware(BrowserProtection)  # not in development: /docs loads its scripts from a CDN

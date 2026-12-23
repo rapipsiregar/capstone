@@ -85,7 +85,7 @@ def test_missing_product_photo_keeps_the_same_frame(open_page, width) -> None:
 def test_product_list_does_not_shift_while_photos_load(open_page) -> None:
     held = []
     page = open_page("/", 1440, before=lambda pg: pg.route("**/images/products/*", lambda route: held.append(route)))
-    page.evaluate("CHARM.navigate('/raiku-beauty/produk')")
+    page.evaluate("Sensereine.navigate('/raiku-beauty/produk')")
     page.wait_for_selector(".prod-row-thumb")
     page.wait_for_timeout(300)
     assert held, "photos were not held back"

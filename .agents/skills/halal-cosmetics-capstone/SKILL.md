@@ -1,12 +1,12 @@
 ---
 name: halal-cosmetics-capstone
 description: >-
-  Runbook teknis resmi proyek CHARM: pengolahan dataset 5 brand kosmetik lokal di data/used/,
+  Runbook teknis resmi proyek Sensereine: pengolahan dataset 5 brand kosmetik lokal di data/used/,
   preprocessing Bahasa Indonesia, deteksi kalimat Halal kontekstual, fine-tuning tiga model
   IndoBERT single-task (Focal Loss), eksekusi PartitionSHAP + uji fidelitas, serta FastAPI & Web UI 3 tingkat.
 ---
 
-# Skill: CHARM Halal Cosmetics NLP & XAI Capstone Workflow
+# Skill: Sensereine Halal Cosmetics NLP & XAI Capstone Workflow
 
 Panduan prosedur teknis selaras dengan arsitektur tunggal studi fokus 5 brand kosmetik lokal.
 

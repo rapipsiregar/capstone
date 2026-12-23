@@ -62,18 +62,19 @@ Kosmetik Halal/
 │   └── archive/                    <-- Arsip terisolasi 245/240 brand lama (340.993 & 336.482 baris; diabaikan git)
 ├── models/                         <-- Model & Explainable AI
 │   ├── indobert_sentiment/, indobert_aspect/, indobert_trust/  <-- Tiga model single-task (bobot diabaikan git)
-│   ├── shap_cache*.json            <-- Cache PartitionSHAP per model (1.786 / 19.485 ulasan; diabaikan git)
+│   ├── shap_cache*.json            <-- Cache PartitionSHAP per model (19.485 / 19.485 ulasan; diabaikan git)
 │   └── evaluation_metrics.json     <-- Metrik Ketiga Model pada test.csv (3.896 ulasan) & Uji Fidelitas PartitionSHAP
 ├── backend/                        <-- Source Code Server API (Python)
 │   ├── main.py                     <-- Entrypoint Server FastAPI (REST API + Static Web UI)
 │   ├── config.py                   <-- Satu-satunya sumber path data & model (bisa di-override via .env)
+│   ├── api/answer_cache.py         <-- Jawaban data tersimpan di memori (mode publik); nyalakan ulang server setelah data berubah
 │   ├── api/browser_protection.py   <-- Header penolak skrip asing & iframe (mode publik); sumber skrip/font baru wajib didaftarkan di sini
 │   ├── api/data_links.py           <-- Alamat data acak /x/... yang kedaluwarsa & batas permintaan (mode publik)
 │   ├── api/routes.py               <-- Endpoint tipis (/api/v1 & /docs hanya bila APP_MODE=development): health, page, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
 │   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service, aspect_summary, trust_summary, sentiment_summary, period_filter, catalog_inference, model_targets, indobert_training, indobert_evaluation, xai_targets, xai_fidelity, review_presenter, page_urls
 ├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, infer_catalog.py, build_shap_cache.py, evaluate_explanations.py, gold_set_kappa.py, benchmark_efficiency.py, benchmark_low_ram.py, score_usability.py
-├── tests/                          <-- Test Suite pytest (TDD, 368 test)
-└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, product.css, dimension_chart.js, product_summary.js, product_sentiment.js, period_filter.js, review_words.js, detail_xai.js, router.js, favicon.svg, images/products/)
+├── tests/                          <-- Test Suite pytest (TDD, 390 test)
+└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, product.css, dimension_chart.js, product_summary.js, product_sentiment.js, period_filter.js, review_words.js, detail_xai.js, router.js, logo.svg, favicon.svg, images/products/)
 ```
 
 ## 4. Peran Eksekusi (Roles)
@@ -207,7 +208,7 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
 
 ## 15. Aturan Desain UI (Anti-Slop & Taste-Skill)
 - **Urutan prioritas aturan** bila bertentangan: `AGENTS.md` > `docs/DESIGN.md` > anti-slop (`miqdadbadjuber/anti-slop`, skill `antislop` dan turunannya) > taste-skill (`Leonxlnx/taste-skill`, skill `taste-skill`).
-- **Jenis layar**: CHARM adalah *app screen*, bukan landing page. Pakai `./.agents/skills/taste-skill/references/app-screens.md`; kelonggaran app screen (border 1px, label kecil, satu set ikon outline abu-abu) berlaku.
+- **Jenis layar**: Sensereine adalah *app screen*, bukan landing page. Pakai `./.agents/skills/taste-skill/references/app-screens.md`; kelonggaran app screen (border 1px, label kecil, satu set ikon outline abu-abu) berlaku.
 - **Arah desain** ditulis di `docs/DESIGN.md`. Setiap keputusan visual wajib punya alasan tertulis (anti-slop R-31); gaya baru di luar dokumen itu tidak boleh ditambahkan.
 - **Temuan desain**: selisih kode terhadap aturan dicatat bernomor (F1, F2, …) di `docs/DESIGN.md` §9 dan dikerjakan hanya lewat task di `docs/NEXT_AND_ENHANCEMENT.md`. Temuan baru dicatat dulu, tidak langsung diperbaiki.
 - **Lokasi skill**: `./.agents/skills/<nama>/SKILL.md` (lokasi discovery standar, tanpa `skills.json`; jangan buat folder `skills/` lain). Folder output `.taste-skill/` dan `graphify-out/` tidak di-commit.

@@ -1,6 +1,6 @@
 """
 TDD tests for Task 5.1 (Stratified Blind Gold Set & Cohen's Kappa Evaluator)
-and Task 5.2 (Manual vs CHARM IndoBERT + PartitionSHAP Time-Efficiency Benchmark).
+and Task 5.2 (Manual vs Sensereine IndoBERT + PartitionSHAP Time-Efficiency Benchmark).
 """
 
 import pathlib

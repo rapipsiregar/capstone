@@ -1,5 +1,5 @@
 """
-Central data & model paths for CHARM (single source of truth, overridable via .env or environment).
+Central data & model paths for Sensereine (single source of truth, overridable via .env or environment).
 
 Pipeline: data/used/raw (mentah) -> data/used/processed (bersih + label) -> data/used/splits (train/val/test)
 -> models/indobert_{sentiment,aspect,trust} (3 model single-task) -> models/shap_cache*.json (satu cache penjelasan per target)
@@ -41,5 +41,7 @@ EVAL_METRICS_PATH: str = os.environ.get("EVAL_METRICS_PATH", os.path.join("model
 PUBLIC_MODE: bool = os.environ.get("APP_MODE", "").strip().lower() != "development"  # a missing or misspelled value stays closed
 DATA_LINK_MINUTES: int = int(os.environ.get("DATA_LINK_MINUTES") or 30)
 DATA_LINK_SECRET: str = os.environ.get("DATA_LINK_SECRET", "")
-RATE_LIMIT_PER_MINUTE: int = int(os.environ.get("RATE_LIMIT_PER_MINUTE") or 120)
+RATE_LIMIT_PER_MINUTE: int = int(os.environ.get("RATE_LIMIT_PER_MINUTE") or 6000)  # per address: one Wi-Fi can hold many people
+ANSWER_CACHE_MB: int = int(os.environ.get("ANSWER_CACHE_MB") or 64)
+RUN_MODEL_ON_REQUEST: bool = not PUBLIC_MODE  # online, a missing explanation stays missing instead of blocking visitors
 USABILITY_DIR: str = os.path.join("docs", "usabilitas")

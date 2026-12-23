@@ -1,6 +1,6 @@
 """
-PartitionSHAP Cache Builder of one model for the catalog reviews shown first on the dashboard (<= 256 LOC).
-Covers 100% of Halal, BPOM, and hazard reviews plus page-1, Low Trust, and High Trust reviews per product.
+PartitionSHAP Cache Builder of one model for every catalog review (<= 256 LOC).
+Halal, BPOM, and hazard reviews plus the first reviews of each product come first, then all the others.
 """
 
 import argparse
@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 import os
 import sys
+import time
 from typing import Any, Dict, List
 
 import pandas as pd
@@ -16,11 +17,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from backend.config import CATALOG_CSV_PATH, SHAP_CACHE_PATH  # noqa: E402
 from backend.services.xai_explainer import (  # noqa: E402
-    explain_review_partition_shap, save_shap_cache, text_md5,
+    explain_review_partition_shap, load_shap_cache, save_shap_cache, text_md5,
 )
-from backend.services.xai_targets import explain_target, save_target_cache  # noqa: E402
+from backend.services.xai_targets import explain_target, load_target_cache, save_target_cache  # noqa: E402
 
 MAX_EVALS = 48
+SAVE_EVERY = 1000
 
 
 def select_priority_umkm_texts(df_cat: pd.DataFrame) -> List[str]:
@@ -70,27 +72,42 @@ def _explain_aspect(raw_text: str) -> Dict[str, Any]:
 EXPLAINERS = {"trust": _explain_trust, "sentiment": _explain_sentiment, "aspect": _explain_aspect}
 
 
-def build_target_cache(target: str = "trust", catalog_csv_path: str = CATALOG_CSV_PATH, workers: int = 2) -> Dict[str, Any]:
-    """Explains the priority catalog reviews with one model and writes that model's own cache file."""
-    df_cat = pd.read_csv(catalog_csv_path)
-    texts = select_priority_umkm_texts(df_cat)
-    print(f"[{target}] menjelaskan {len(texts)} ulasan prioritas...", flush=True)
-    records: Dict[str, Dict[str, Any]] = {}
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        for raw_t, record in zip(texts, pool.map(EXPLAINERS[target], texts, chunksize=8)):
-            records[text_md5(raw_t)] = record
-            if len(records) % 300 == 0:
-                print(f"[{target}] {len(records)}/{len(texts)}", flush=True)
+def _read_cache(target: str) -> Dict[str, Dict[str, Any]]:
+    """Reads the finished explanations of one model."""
+    return load_shap_cache(SHAP_CACHE_PATH) if target == "trust" else load_target_cache(target)
+
+
+def _write_cache(target: str, records: Dict[str, Dict[str, Any]]) -> None:
+    """Writes the explanations of one model to that model's own cache file."""
     if target == "trust":
         save_shap_cache(records, cache_path=SHAP_CACHE_PATH)
     else:
         save_target_cache(target, records)
-    return {"target": target, "cached_records": len(records), "catalog_rows": len(df_cat)}
+
+
+def build_target_cache(target: str = "trust", catalog_csv_path: str = CATALOG_CSV_PATH, workers: int = 2, rebuild: bool = False) -> Dict[str, Any]:
+    """Explains the catalog reviews that have no explanation yet (or all with rebuild) and saves the work in between."""
+    df_cat = pd.read_csv(catalog_csv_path)
+    everything = df_cat["teks_ulasan_mentah"].dropna().astype(str).str.strip().tolist()
+    texts = {text_md5(t): t for t in select_priority_umkm_texts(df_cat) + everything if t}
+    records = {} if rebuild else dict(_read_cache(target))
+    todo = [t for key, t in texts.items() if key not in records]
+    print(f"[{target}] {len(todo)} dari {len(texts)} ulasan belum punya penjelasan", flush=True)
+    start = time.time()
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        for done, (raw_t, record) in enumerate(zip(todo, pool.map(EXPLAINERS[target], todo, chunksize=8)), start=1):
+            records[text_md5(raw_t)] = record
+            if done % SAVE_EVERY == 0:
+                _write_cache(target, records)
+                print(f"[{target}] {done}/{len(todo)}, {(time.time() - start) / done:.3f} detik per ulasan", flush=True)
+    _write_cache(target, records)
+    return {"target": target, "cached_records": len(records), "catalog_texts": len(texts), "catalog_rows": len(df_cat)}
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Bangun ulang cache PartitionSHAP satu model.")
+    parser = argparse.ArgumentParser(description="Lengkapi cache PartitionSHAP satu model; bisa dihentikan lalu dilanjutkan.")
     parser.add_argument("--target", choices=tuple(EXPLAINERS), default="trust")
     parser.add_argument("--workers", type=int, default=2, help="jumlah proses; tiap proses memuat model sendiri")
+    parser.add_argument("--rebuild", action="store_true", help="hitung semua dari awal; wajib setelah model dilatih ulang")
     args = parser.parse_args()
-    print(json.dumps(build_target_cache(args.target, workers=args.workers)), flush=True)
+    print(json.dumps(build_target_cache(args.target, workers=args.workers, rebuild=args.rebuild)), flush=True)

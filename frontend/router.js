@@ -1,5 +1,5 @@
 /**
- * CHARM page addresses: /{brand}/produk and /{brand}/produk/{product}-review, browser history,
+ * Sensereine page addresses: /{brand}/produk and /{brand}/produk/{product}-review, browser history,
  * and redirects for the old #/ links (<= 256 LOC). The server decides which brand or product an address means.
  */
 (function () {
@@ -28,7 +28,7 @@
 
   function showMissing(title, text, canRetry) {
     show('viewMissing');
-    document.title = `${title} | CHARM`;
+    document.title = `${title} | Sensereine`;
     document.getElementById('missingTitle').textContent = title;
     document.getElementById('missingText').textContent = text;
     document.getElementById('btnRetryPage').hidden = !canRetry;
@@ -37,18 +37,18 @@
   function showHome() {
     show('viewHome');
     document.getElementById('homeTitleSlot').innerHTML = '<h1>Brand UMKM Kosmetik Halal</h1>';
-    document.title = 'CHARM | Brand UMKM Kosmetik Halal';
-    window.CHARM.loadHomeBrands();
+    document.title = 'Sensereine | Brand UMKM Kosmetik Halal';
+    window.Sensereine.loadHomeBrands();
   }
 
   function showBrand(brand) {
-    const { brandState, loadBrandView } = window.CHARM;
+    const { brandState, loadBrandView } = window.Sensereine;
     show('viewBrand');
     if (brandState.brand !== brand) {
       Object.assign(brandState, { brand, search: '', category: 'ALL', sort: 'reviews', page: 1 });
       document.getElementById('brandFilterForm').reset();
     }
-    document.title = `${brand} | CHARM`;
+    document.title = `${brand} | Sensereine`;
     window.scrollTo(0, 0);
     loadBrandView();
   }
@@ -58,13 +58,13 @@
     if (location.hash.startsWith('#/')) history.replaceState(null, '', oldLinkTarget(location.hash));
     if (location.pathname === '/') { showHome(); return; }
     try {
-      const page = await window.CHARM.apiGet(`/page?path=${encodeURIComponent(location.pathname)}`);
+      const page = await window.Sensereine.apiGet(`/page?path=${encodeURIComponent(location.pathname)}`);
       if (seq !== routeSeq) return;
       if (page.path !== location.pathname) history.replaceState(null, '', page.path);
       if (page.product_name) {
         show('viewProduct');
         window.scrollTo(0, 0);
-        window.CHARM.openProduct(page.brand_name, page.product_name);
+        window.Sensereine.openProduct(page.brand_name, page.product_name);
       } else {
         showBrand(page.brand_name);
       }
@@ -88,7 +88,7 @@
     navigate(link.pathname);
   }
 
-  window.CHARM = Object.assign(window.CHARM || {}, { brandHref, productHref, navigate });
+  window.Sensereine = Object.assign(window.Sensereine || {}, { brandHref, productHref, navigate });
 
   document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', onLinkClick);

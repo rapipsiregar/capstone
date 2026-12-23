@@ -1,9 +1,9 @@
 /**
- * CHARM Level 3 top panel: product photo, name, buyer trust verdict, and Halal/BPOM conclusion (<= 256 LOC).
+ * Sensereine Level 3 top panel: product photo, name, buyer trust verdict, and Halal/BPOM conclusion (<= 256 LOC).
  */
 (function () {
   function trustCell(dot, label, pct, count) {
-    const { fmt, fmtPct } = window.CHARM;
+    const { fmt, fmtPct } = window.Sensereine;
     return `<div class="stat-cell">
         <span class="stat-lbl"><span class="dot ${dot}"></span>${label}</span>
         <strong class="stat-val">${fmtPct(pct)}</strong>
@@ -12,7 +12,7 @@
   }
 
   function renderProductHeader(info, adv) {
-    const { esc, fmt, trustTagClass } = window.CHARM;
+    const { esc, fmt, trustTagClass } = window.Sensereine;
     const tc = info.trust_counts || {};
     const photoHtml = info.photo
       ? `<div class="product-photo"><img class="product-thumb" src="${esc(info.photo)}" alt="Kemasan ${esc(info.product_name)}" fetchpriority="high"></div>` : '';
@@ -53,7 +53,7 @@
   }
 
   function renderHalalConclusion(info, adv) {
-    const { esc, fmt } = window.CHARM;
+    const { esc, fmt } = window.Sensereine;
     document.getElementById('productConclusions').innerHTML = `
       <article class="panel">
         <div class="panel-head">
@@ -78,15 +78,15 @@
             <p><b>Saran komunikasi:</b> ${esc(adv.halal_branding_advice)}</p>
           </div>
         </div>
-      </article>${window.CHARM.sentimentPanelHtml(info)}`;
+      </article>${window.Sensereine.sentimentPanelHtml(info)}`;
   }
 
   function resetProductSummary(productName) {
     const header = document.getElementById('productHeader');
     header.classList.add('no-photo');
-    header.innerHTML = `<div class="product-title"><h1>${window.CHARM.esc(productName || 'Produk')}</h1></div>`;
+    header.innerHTML = `<div class="product-title"><h1>${window.Sensereine.esc(productName || 'Produk')}</h1></div>`;
     document.getElementById('productConclusions').innerHTML = '';
   }
 
-  window.CHARM = Object.assign(window.CHARM || {}, { renderProductHeader, renderHalalConclusion, resetProductSummary });
+  window.Sensereine = Object.assign(window.Sensereine || {}, { renderProductHeader, renderHalalConclusion, resetProductSummary });
 })();

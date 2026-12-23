@@ -1,5 +1,5 @@
 """
-Scoped Brand, Product, and Plain-Language Explanation Queries for CHARM 3-Level UMKM Flow.
+Scoped Brand, Product, and Plain-Language Explanation Queries for Sensereine 3-Level UMKM Flow.
 Keeps API handlers thin and strictly enforces zero cross-brand leakage and <= 256 LOC per module.
 """
 

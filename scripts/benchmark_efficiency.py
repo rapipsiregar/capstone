@@ -1,5 +1,5 @@
 """
-Task 5.2: Manual Monitoring vs CHARM (IndoBERT + PartitionSHAP) Time-Efficiency Benchmark.
+Task 5.2: Manual Monitoring vs Sensereine (IndoBERT + PartitionSHAP) Time-Efficiency Benchmark.
 Measures real inference latency on the most popular active UMKM product in data/used/
 against the manual UMKM review-reading baseline and writes empirical JSON proof (<= 256 LOC).
 """
@@ -83,7 +83,7 @@ def run_efficiency_benchmark(
 
     combined_per_rev = cls_per_rev + shap_per_rev
     manual_total_sec = n_total * manual_sec_per_review
-    charm_full_xai_total_sec = n_total * combined_per_rev
+    sensereine_full_xai_total_sec = n_total * combined_per_rev
 
     report: Dict[str, Any] = {
         "device": str(get_device()),
@@ -100,7 +100,7 @@ def run_efficiency_benchmark(
         "combined_pipeline_per_review_sec": round(combined_per_rev, 4),
         "manual_baseline_sec_per_review": manual_sec_per_review,
         "estimated_manual_total_minutes": round(manual_total_sec / 60.0, 2),
-        "estimated_charm_full_xai_total_minutes": round(charm_full_xai_total_sec / 60.0, 2),
+        "estimated_sensereine_full_xai_total_minutes": round(sensereine_full_xai_total_sec / 60.0, 2),
         "speedup_factor_vs_manual": round(manual_sec_per_review / max(1e-6, combined_per_rev), 2),
     }
     if os.path.exists(output_json_path):
@@ -115,8 +115,8 @@ def run_efficiency_benchmark(
 
 
 def main(argv: Optional[List[str]] = None) -> None:
-    """CLI entrypoint for executing the CHARM vs manual UMKM monitoring benchmark."""
-    ap = argparse.ArgumentParser(description="Benchmark efisiensi waktu CHARM vs pembacaan manual UMKM.")
+    """CLI entrypoint for executing the Sensereine vs manual UMKM monitoring benchmark."""
+    ap = argparse.ArgumentParser(description="Benchmark efisiensi waktu Sensereine vs pembacaan manual UMKM.")
     ap.add_argument("--brand", default=None)
     ap.add_argument("--product", default=None)
     ap.add_argument("--shap-samples", type=int, default=25)

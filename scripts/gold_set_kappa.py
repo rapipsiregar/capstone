@@ -167,7 +167,7 @@ def evaluate_gold_set_agreement(
 
 def main(argv: Optional[List[str]] = None) -> None:
     """CLI entrypoint for exporting the blind Gold Set worksheet or evaluating Cohen's kappa."""
-    ap = argparse.ArgumentParser(description="CHARM UMKM Gold Set Sampler & Cohen's Kappa Evaluator.")
+    ap = argparse.ArgumentParser(description="Sensereine UMKM Gold Set Sampler & Cohen's Kappa Evaluator.")
     ap.add_argument("--mode", choices=("export", "evaluate"), default="export")
     ap.add_argument("--per-class", type=int, default=40)
     ap.add_argument("--blind-csv", default=DEFAULT_BLIND_CSV)

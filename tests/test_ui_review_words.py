@@ -53,3 +53,19 @@ def test_review_without_detected_aspect_says_so(open_page) -> None:
     first.locator("summary").click()
     first.locator("table").wait_for()
     assert "Tidak ada aspek yang terdeteksi" in first.inner_text()
+
+
+@pytest.mark.parametrize("missing,shown,hidden", [
+    (["sentiment", "aspect"], "Kata penentu sentimen dan aspek belum tersedia untuk ulasan ini.", "table"),
+    (["aspect"], "Kata penentu aspek belum tersedia untuk ulasan ini.", "button"),
+])
+def test_words_that_are_not_stored_are_named_as_missing(open_page, missing, shown, hidden) -> None:
+    kept = [e for e in ANSWER["explanations"] if e["target"] not in missing]
+    answer = {**ANSWER, "explanations": kept, "missing": missing}
+    page = open_page(ROUTE, 390, before=lambda p: p.route(data_request("review-words"), lambda r: r.fulfill(json=answer)))
+    first = page.locator(".review-card details.word-details").first
+    first.locator("summary").click()
+    first.locator(".word-body p", has_text=shown).wait_for()
+    assert first.locator(hidden).count() == 0
+    assert "Tidak ada aspek yang terdeteksi" not in first.inner_text()
+    assert_no_overflow_or_errors(page)

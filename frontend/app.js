@@ -1,5 +1,5 @@
 /**
- * CHARM Level 1 (Homepage Brand Directory), Level 2 (Brand Products & Reviews),
+ * Sensereine Level 1 (Homepage Brand Directory), Level 2 (Brand Products & Reviews),
  * and Accessible Add-Product Dialog Controller (<= 256 LOC).
  */
 const homeState = { search: '', category: 'ALL', page: 1 };
@@ -106,7 +106,7 @@ async function loadHomeBrands() {
 
     meta.textContent = `Menampilkan ${fmt(data.brands.length)} dari ${fmt(data.total_brands)} UMKM Kosmetik Halal`;
     grid.innerHTML = data.brands.map((b, idx) => {
-      const href = window.CHARM.brandHref(b.brand_name);
+      const href = window.Sensereine.brandHref(b.brand_name);
       const cats = (b.top_categories && b.top_categories.length) ? b.top_categories.join(', ') : 'Kosmetik Halal';
       const logoHtml = b.logo
         ? `<img class="brand-logo" src="${esc(b.logo)}" alt="Logo ${esc(b.brand_name)}"${idx < 2 ? ' fetchpriority="high"' : ''}>`
@@ -156,7 +156,7 @@ async function loadBrandView() {
       renderPager('brandProductPager', 1, 0, '', () => {});
     } else {
       pBox.innerHTML = pr.products.map((p, idx) => {
-        const href = window.CHARM.productHref(p.brand_name, p.product_name);
+        const href = window.Sensereine.productHref(p.brand_name, p.product_name);
         const domCnt = (p.trust_counts && p.trust_counts[p.dominant_trust]) || 0;
         const mediaHtml = p.photo
           ? `<img class="prod-row-thumb" src="${esc(p.photo)}" alt="${esc(p.product_name)}" width="120" height="150"${idx >= 3 ? ' loading="lazy"' : ''}>`
@@ -186,7 +186,7 @@ async function loadBrandView() {
 
     const revs = br.reviews || [];
     rBox.innerHTML = revs.length ? revs.map(r => {
-      const pHref = window.CHARM.productHref(bName, r.product_name);
+      const pHref = window.Sensereine.productHref(bName, r.product_name);
       const skin = cleanSkinType(r.skin_type ?? r.skin_profile);
       return `<article class="review-card">
         <div class="review-meta">
@@ -227,4 +227,4 @@ function initDialogAndForms() {
   });
 }
 
-window.CHARM = { homeState, brandState, esc, fmt, fmtPct, trustTagClass, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager, loadHomeBrands, loadBrandView, initDialogAndForms };
+window.Sensereine = { homeState, brandState, esc, fmt, fmtPct, trustTagClass, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager, loadHomeBrands, loadBrandView, initDialogAndForms };

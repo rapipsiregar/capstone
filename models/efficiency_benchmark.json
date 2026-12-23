@@ -13,7 +13,7 @@
   "combined_pipeline_per_review_sec": 0.2022,
   "manual_baseline_sec_per_review": 45.0,
   "estimated_manual_total_minutes": 471.0,
-  "estimated_charm_full_xai_total_minutes": 2.12,
+  "estimated_sensereine_full_xai_total_minutes": 2.12,
   "speedup_factor_vs_manual": 222.5,
   "tanpa_gpu": {
     "cuda_available": false,

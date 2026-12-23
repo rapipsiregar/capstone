@@ -65,7 +65,7 @@ def test_product_error_state_shows_no_stale_conclusion_and_can_retry(open_page) 
     page = open_page(SMALLEST, 390)
     page.wait_for_selector(".product-verdict")
     page.route(data_request("product-detail"), lambda route: route.abort())
-    page.evaluate("CHARM.navigate('/raiku-beauty/produk/pressed-powder-review')")
+    page.evaluate("Sensereine.navigate('/raiku-beauty/produk/pressed-powder-review')")
     page.wait_for_selector("#btnRetryProd")
     assert page.locator(".product-verdict").count() == 0
     page.unroute(data_request("product-detail"))

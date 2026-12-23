@@ -18,12 +18,13 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from backend import config
+from backend.api.answer_cache import AnswerCache
 
 PAGE_DATA = ("page", "brands", "brand-reviews", "products", "product-detail", "review-words")
 LIFETIME_SEC: int = config.DATA_LINK_MINUTES * 60
 LINK_PREFIX = "/x/"
 INTERNAL_PREFIX = f"/{secrets.token_hex(16)}"  # where the data routes really live; new at every start and never sent out
-REQUEST_WEIGHT = {"review-words": 4}  # may run the model, so it uses up the limit faster
+NEW_ANSWER_WEIGHT = 5  # an answer that must be calculated uses up the limit faster than a stored one
 _SECRET: bytes = (config.DATA_LINK_SECRET or secrets.token_hex(32)).encode()
 _NONCE, _EXPIRY, _SIGNATURE = 8, 4, 16
 
@@ -66,9 +67,9 @@ def add_links(page_html: str) -> str:
 class DataLinkGate:
     """Leads valid links to the data routes and limits the number of requests per visitor and minute."""
 
-    def __init__(self, app: ASGIApp, rate_limit: int) -> None:
-        """Wraps the server; rate_limit is the number of requests per visitor and minute."""
-        self.app, self.rate_limit = app, rate_limit
+    def __init__(self, app: ASGIApp, rate_limit: int, cache: Optional[AnswerCache] = None) -> None:
+        """Wraps the server; rate_limit counts per network address and minute; without a cache every answer is fresh."""
+        self.app, self.rate_limit, self.cache = app, rate_limit, cache
         self._minute, self._used = 0, {}
 
     def _seconds_to_wait(self, visitor: str, weight: int) -> int:
@@ -89,13 +90,18 @@ class DataLinkGate:
             await self.app(scope, receive, send)  # typed in the address bar or asked by another site: no such page
             return
         name = resolve_link(scope["path"])
-        wait = self._seconds_to_wait((scope.get("client") or ("", 0))[0], REQUEST_WEIGHT.get(name, 1))
+        stored = bool(name and self.cache and self.cache.has(name, scope))
+        wait = self._seconds_to_wait((scope.get("client") or ("", 0))[0], 1 if stored else NEW_ANSWER_WEIGHT)
         if wait:
             answer = JSONResponse({"detail": "Terlalu banyak permintaan."}, 429, {"Retry-After": str(wait)})
         elif name is None:
             answer = JSONResponse({"detail": "Not Found"}, 404, {"X-Renew-Links": "1"})
         else:
             path = f"{INTERNAL_PREFIX}/{name}"
-            await self.app({**scope, "path": path, "raw_path": path.encode()}, receive, send)
+            inner = {**scope, "path": path, "raw_path": path.encode()}
+            if self.cache:
+                await self.cache.answer(self.app, name, inner, receive, send)
+            else:
+                await self.app(inner, receive, send)
             return
         await answer(scope, receive, send)

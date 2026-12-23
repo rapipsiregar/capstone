@@ -141,13 +141,13 @@ def test_config_loads_dotenv_without_overriding_shell_env(tmp_path, monkeypatch)
     from backend import config
 
     env_file = tmp_path / ".env"
-    env_file.write_text('# komentar\nCHARM_TEST_A="dari-file"\nCHARM_TEST_B=dari-file\n', encoding="utf-8")
-    monkeypatch.delenv("CHARM_TEST_A", raising=False)
-    monkeypatch.setenv("CHARM_TEST_B", "dari-shell")
+    env_file.write_text('# komentar\nSENSEREINE_TEST_A="dari-file"\nSENSEREINE_TEST_B=dari-file\n', encoding="utf-8")
+    monkeypatch.delenv("SENSEREINE_TEST_A", raising=False)
+    monkeypatch.setenv("SENSEREINE_TEST_B", "dari-shell")
     config.load_env_file(str(env_file))
-    assert os.environ["CHARM_TEST_A"] == "dari-file"
-    assert os.environ["CHARM_TEST_B"] == "dari-shell"
-    monkeypatch.delenv("CHARM_TEST_A")
+    assert os.environ["SENSEREINE_TEST_A"] == "dari-file"
+    assert os.environ["SENSEREINE_TEST_B"] == "dari-shell"
+    monkeypatch.delenv("SENSEREINE_TEST_A")
 
 
 def test_splits_are_selected_umkm_70_10_20_with_natural_distribution() -> None:

@@ -1,5 +1,5 @@
 """
-Compact REST API Routes for CHARM Halal Cosmetics Trust & UMKM Dashboard.
+Compact REST API Routes for Sensereine Halal Cosmetics Trust & UMKM Dashboard.
 Thin FastAPI handlers delegating business logic to backend/services/ (<= 256 LOC).
 """
 

@@ -1,5 +1,5 @@
 /**
- * CHARM Level 3 Three Trust Dimensions Paired Bar Chart & 7-Aspect Sub-Summary Renderer.
+ * Sensereine Level 3 Three Trust Dimensions Paired Bar Chart & 7-Aspect Sub-Summary Renderer.
  * Pure semantic HTML/CSS visualization driven 100% by dynamic API data (<= 256 LOC).
  */
 (function () {
@@ -17,7 +17,7 @@
   function renderProductDimensionsError(errMessage, onRetry) {
     const panel = document.getElementById('productDimensionsPanel');
     if (!panel) return;
-    const { esc } = window.CHARM;
+    const { esc } = window.Sensereine;
     panel.innerHTML = `
       <div class="panel-head">
         <h2>Grafik Tiga Dimensi Kepercayaan</h2>
@@ -30,7 +30,7 @@
   }
 
   function renderDimensionColumn(dim) {
-    const { esc, fmt, fmtPct } = window.CHARM;
+    const { esc, fmt, fmtPct } = window.Sensereine;
     const disc = Number(dim.discussed_count || 0);
     const isEmpty = Boolean(dim.is_empty) || disc === 0;
     const hiCnt = Number(dim.high_trust_count || 0);
@@ -93,7 +93,7 @@
   function renderProductDimensions(dimensions, totalReviews) {
     const panel = document.getElementById('productDimensionsPanel');
     if (!panel) return;
-    const { esc, fmt } = window.CHARM;
+    const { esc, fmt } = window.Sensereine;
     if (!Array.isArray(dimensions) || !dimensions.length) {
       panel.innerHTML = `
         <div class="panel-head"><h2>Grafik Tiga Dimensi Kepercayaan</h2></div>
@@ -117,7 +117,7 @@
       </div>`;
   }
 
-  window.CHARM = Object.assign(window.CHARM || {}, {
+  window.Sensereine = Object.assign(window.Sensereine || {}, {
     renderProductDimensionsLoading,
     renderProductDimensionsError,
     renderProductDimensions,

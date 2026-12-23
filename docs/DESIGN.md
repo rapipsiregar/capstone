@@ -1,6 +1,6 @@
-# DESIGN.md: CHARM "Balanced Stone & Sage" (Alur 3 Tingkat UMKM & Tiga Dimensi Kepercayaan)
+# DESIGN.md: Sensereine "Balanced Stone & Sage" (Alur 3 Tingkat UMKM & Tiga Dimensi Kepercayaan)
 
-Acuan visual dan arsitektur informasi CHARM yang diperbarui pada 2026-12-23 untuk menyertakan visualisasi **Pemetaan Tujuh Aspek Komunikasi ke Tiga Dimensi Kepercayaan Publik** (Tabel 3.1 `../z. Dokumen Capstone Design/FTE-CD-3_Kelompok 1_Pengembangan Aplikasi NLP & XAI Kosmetik Halal.pdf`) pada Halaman Detail Produk dengan tetap mempertahankan 1 model *Single-Task* IndoBERT dan bahasa pelaku UMKM bebas istilah teknis mesin.
+Acuan visual dan arsitektur informasi Sensereine yang diperbarui pada 2026-12-23 untuk menyertakan visualisasi **Pemetaan Tujuh Aspek Komunikasi ke Tiga Dimensi Kepercayaan Publik** (Tabel 3.1 `../z. Dokumen Capstone Design/FTE-CD-3_Kelompok 1_Pengembangan Aplikasi NLP & XAI Kosmetik Halal.pdf`) pada Halaman Detail Produk dengan tetap mempertahankan 1 model *Single-Task* IndoBERT dan bahasa pelaku UMKM bebas istilah teknis mesin.
 Urutan prioritas aturan: `../AGENTS.md` > dokumen ini > anti-slop > taste-skill. Setiap keputusan visual memiliki alasan tertulis (anti-slop R-31).
 
 ## 1. Jenis Layar & Alur 3 Tingkat (Fokus Pelaku UMKM)
@@ -28,7 +28,7 @@ Warna dirancang netral-hangat dan diredam (maksimal 3 warna semantik data + 1 ak
 | `--border` / `--rule` | `#E1E2DC` / `#EBECE6` | Garis tepi panel 1px, sumbu dasar grafik, & pemisah baris | Garis tipis tenang (~1,25:1) sesuai kelonggaran layar kerja analitik (*app screen*). |
 | `--control-border` | `#8E928C` | Garis tepi input, select, checkbox, tombol sekunder | Kontras 3,16:1 terhadap putih (lulus WCAG 1.4.11 `>= 3:1`). |
 | `--ink` / `--muted` | `#232624` / `#5A605C` | Teks utama & teks keterangan sekunder | Kontras 14,2:1 dan 6,2:1 di atas `--bg` (lulus WCAG AA `>= 4,5:1`). |
-| `--primary` / `--primary-hover` | `#2F5D56` / `#244943` | Tombol utama, mark logo, tautan jejak halaman | *Muted sage-teal* seimbang; kontras teks putih 7,3:1. |
+| `--primary` / `--primary-hover` | `#22304A` / `#172238` | Nama di header, tombol utama, tautan, penanda fokus, garis kartu saat disorot, kotak centang | Biru tua identitas Sensereine; kontras teks putih 13,2:1. Dipilih karena jauh dari hijau, oker, dan merah yang berarti tingkat kepercayaan, jadi warna brand tidak terbaca sebagai hasil analisis. |
 | `--high` / `--high-bar` / `--high-tint` | `#2B6A4E` / `#3A7D5E` / `#EAF3EE` | `High Trust` & batang `Kepercayaan tinggi` | Hijau daun diredam; `--high-bar` kontras `>= 3:1` terhadap putih, teks `--high` di `--high-tint` `> 5,5:1`. |
 | `--mod` / `--mod-bar` / `--mod-tint` | `#825B14` / `#AD7E24` / `#F8F2E4` | `Moderate Trust` (lencana & segmen bar produk) | Oker hangat; `--mod-bar` kontras `>= 3,3:1` terhadap putih. |
 | `--low` / `--low-bar` / `--low-tint` | `#993B3B` / `#B24C4C` / `#F9ECEC` | `Low Trust`, batang `Ragu atau keluhan`, & tag `Meragukan Halal` | Merah bata diredam; `--low-bar` di atas `#FFFFFF` berkontras `5,21:1` (lulus WCAG AA), sedangkan teks `--low` di atas `#F9ECEC` lulus `5,99:1`. |
@@ -79,13 +79,14 @@ Panel ini mengimplementasikan tata letak **Zona 3** pada `./wireframe/kerangka_p
 
 ## 5. Tipografi & Skala Ukuran Ketat
 
+- **Nama di header:** `Gilda Display` 24px, hanya untuk tulisan "Sensereine". *Alasan:* huruf ini bagian dari logo yang disetujui; memakainya di tempat lain akan mengurangi keterbacaan data.
 - **Tipografi tunggal layar kerja:** `Inter` (Google Fonts) dengan fallback `system-ui, sans-serif`; seluruh angka statistik, persentase, dan rincian aspek wajib memakai `font-variant-numeric: tabular-nums`. *Alasan:* keterbacaan tinggi pada tabel angka padat dan keseragaman lebar digit saat membandingkan positif vs keluhan.
 - **Skala ketat 5 ukuran:** `--fs-1: 0.75rem` (12px, sub-label/tag), `--fs-2: 0.875rem` (14px, seluruh kontrol input/select/checkbox/tombol agar seimbang secara visual, serta rincian aspek), `--fs-3: 1rem` (16px, isi ulasan & judul kartu), `--fs-4: 1.25rem` (20px, judul panel/angka metrik sekunder), `--fs-5: 1.5rem` (24px, judul halaman & persentase utama). Placeholder input memakai `--muted` dengan `opacity: 1` (rasio kontras `6,44:1` di atas putih, lulus WCAG AA).
 
 ## 6. Radius, Garis Tepi, & Ikon
 
 - **Radius maksimal 3 tingkat:** `8px` panel/dialog, `6px` input/select/tombol, `4px` tag aspek/ujung atas batang grafik/sorotan teks (dilarang menggunakan kapsul `999px` berlebihan, anti-slop R-11).
-- **Logo (`../frontend/favicon.svg`):** simbol tetesan sederhana di atas kotak bersudut berwarna `#2F5D56` datar tanpa gradasi mencolok. Tanpa ikon dekoratif generik (anti-slop R-04).
+- **Logo (`../frontend/logo.svg` di header, `../frontend/favicon.svg` di tab browser):** mata terpejam di bawah lima kelopak pada kotak `#22304A`, dengan krem `#EFE4CC` dan emas `#D9B779` hanya di dalam logo. *Alasan:* Sensereine berasal dari *sens* (indra) dan *sereine* (tenang); lima kelopak mewakili lima indra. Versi tab browser tidak memakai bulu mata agar tetap terbaca di 16 piksel. Tanpa ikon dekoratif generik (anti-slop R-04).
 - **Logo brand di beranda:** area `132px` selebar kartu di atas nama, logo di tengah dengan `object-fit: contain` dan tidak pernah melebihi ukuran file. *Alasan:* pelaku usaha mengenali brand dari logonya lebih cepat daripada dari teks, dan tinggi area yang tetap menjaga nama serta angka antar-kartu sejajar. Brand tanpa berkas logo menampilkan teks jujur "Logo belum tersedia".
 - **Panah dropdown:** panah garis abu-abu `--muted` berjarak `12px` dari tepi kanan. *Alasan:* sama dengan jarak teks dari tepi kiri, sehingga isi kotak seimbang.
 - **Foto daftar produk:** bingkai potret 4:5 `120x150` (1440 dan 768) dan `96x120` (390), `object-fit: contain`. *Alasan:* `133` dari `189` foto berbentuk potret, dan pelaku usaha mengenali produknya dari kemasan. Bingkai "Foto belum tersedia" berukuran sama agar baris tetap sejajar.
@@ -93,7 +94,7 @@ Panel ini mengimplementasikan tata letak **Zona 3** pada `./wireframe/kerangka_p
 ## 7. Dial Karakter & Gerak (Anti-Slop Part 3)
 
 - **Dial layar analitik:** `ENERGY 1 / RHYTHM 2 / MOTION 1`.
-- *Alasan:* CHARM adalah instrumen pembacaan bukti ulasan bagi pelaku usaha; variasi komposisi (`RHYTHM 2`) hadir secara fungsional lewat pergantian panel foto dan konklusi, panel penuh grafik 3 dimensi + sub-ringkasan 7 aspek, serta daftar kartu ulasan vertikal, tanpa animasi dekoratif yang mengganggu konsentrasi.
+- *Alasan:* Sensereine adalah instrumen pembacaan bukti ulasan bagi pelaku usaha; variasi komposisi (`RHYTHM 2`) hadir secara fungsional lewat pergantian panel foto dan konklusi, panel penuh grafik 3 dimensi + sub-ringkasan 7 aspek, serta daftar kartu ulasan vertikal, tanpa animasi dekoratif yang mengganggu konsentrasi.
 
 ## 8. Responsivitas & Kelengkapan Status UI
 
