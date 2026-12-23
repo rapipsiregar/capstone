@@ -139,17 +139,18 @@ async function loadBrandView() {
         const href = `#/product?brand=${encodeURIComponent(p.brand_name)}&product=${encodeURIComponent(p.product_name)}`;
         const domCnt = (p.trust_counts && p.trust_counts[p.dominant_trust]) || 0;
         const mediaHtml = p.photo
-          ? `<img class="prod-row-thumb" src="${esc(p.photo)}" alt="${esc(p.product_name)}" width="56" height="56"${idx >= 3 ? ' loading="lazy"' : ''}>`
+          ? `<img class="prod-row-thumb" src="${esc(p.photo)}" alt="${esc(p.product_name)}" width="120" height="150"${idx >= 3 ? ' loading="lazy"' : ''}>`
           : '<span class="prod-thumb-empty">Foto belum tersedia</span>';
         return `<a class="prod-row" href="${esc(href)}">
-          <div class="prod-main">${mediaHtml}<div class="prod-main-body">
+          ${mediaHtml}
+          <div class="prod-main-body">
             <h3>${esc(p.product_name)}</h3>
             <div class="prod-meta">${esc(p.category_name)} · ${fmt(p.review_count)} ulasan</div>
             <div class="trust-wrap">
               <div class="trust-track"><div class="seg-hi" style="width:${p.high_trust_pct}%"></div><div class="seg-md" style="width:${p.moderate_trust_pct}%"></div><div class="seg-lo" style="width:${p.low_trust_pct}%"></div></div>
               <div class="trust-nums"><span><strong>${p.high_trust_pct}%</strong> High</span><span>${p.moderate_trust_pct}% Moderate</span><span>${p.low_trust_pct}% Low</span></div>
             </div>
-          </div></div>
+          </div>
           <div class="prod-explain">
             <div class="tag-row">
               <span class="tag ${trustTagClass(p.dominant_trust)}">Dominan: ${esc(p.dominant_trust)} (${fmt(domCnt)} ulasan)</span>

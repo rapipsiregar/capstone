@@ -43,3 +43,54 @@ def test_home_brand_logos_fill_a_card_wide_area(open_page, width) -> None:
     if width == 1440:
         assert max(card["b"] for card in cards) <= 900
     assert_no_overflow_or_errors(page)
+
+
+BRANDS = ("Raiku Beauty", "Roro Mendut", "Envygreen", "Kleveru Organics", "Bio Beauty Lab")
+LIST_PHOTO = {1440: (120, 150), 768: (120, 150), 390: (96, 120)}
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("brand", BRANDS)
+def test_product_list_photos_are_large_portraits(open_page, brand, width) -> None:
+    page = open_page(f"#/brand?name={brand}", width)
+    rows, photos = page.evaluate(BOXES, ".prod-row"), page.evaluate(BOXES, ".prod-row-thumb")
+    assert rows and photos
+    for photo in photos:
+        assert (round(photo["w"]), round(photo["h"])) == LIST_PHOTO[width]
+    assert page.evaluate("getComputedStyle(document.querySelector('.prod-row-thumb')).objectFit") == "contain"
+    for selector in (".prod-main-body", ".prod-explain"):
+        assert all(box["w"] >= 200 for box in page.evaluate(BOXES, selector)), f"{selector} squeezed"
+    if width == 1440:
+        assert len([row for row in rows if row["b"] <= 900]) >= 3
+    assert_no_overflow_or_errors(page)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_missing_product_photo_keeps_the_same_frame(open_page, width) -> None:
+    def drop_first_photo(page) -> None:
+        def handler(route) -> None:
+            body = route.fetch().json()
+            body["products"][0]["photo"] = None
+            route.fulfill(json=body)
+        page.route("**/api/v1/products?*", handler)
+
+    page = open_page("#/brand?name=Envygreen", width, before=drop_first_photo)
+    empty = page.evaluate(BOXES, ".prod-thumb-empty")
+    assert len(empty) == 1 and (round(empty[0]["w"]), round(empty[0]["h"])) == LIST_PHOTO[width]
+    assert page.inner_text(".prod-thumb-empty") == "Foto belum tersedia"
+    assert_no_overflow_or_errors(page)
+
+
+def test_product_list_does_not_shift_while_photos_load(open_page) -> None:
+    held = []
+    page = open_page("#/", 1440, before=lambda pg: pg.route("**/images/products/*", lambda route: held.append(route)))
+    page.evaluate("location.hash = '#/brand?name=Raiku%20Beauty'")
+    page.wait_for_selector(".prod-row-thumb")
+    page.wait_for_timeout(300)
+    assert held, "photos were not held back"
+    before = page.evaluate(BOXES, ".prod-row")
+    for route in held:
+        route.continue_()
+    page.unroute("**/images/products/*")
+    page.wait_for_function("[...document.querySelectorAll('.prod-row-thumb')].slice(0, 3).every(i => i.naturalWidth > 0)")
+    assert page.evaluate(BOXES, ".prod-row") == before
