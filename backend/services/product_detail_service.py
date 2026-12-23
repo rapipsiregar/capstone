@@ -18,6 +18,7 @@ from backend.services.communication_aspects import (
 from backend.services.halal_detector import analyze_halal_and_safety_sentences
 from backend.services.indobert_model import predict_trust_batch
 from backend.services.preprocessor import normalize_text_key
+from backend.services.sentiment_annotator import assign_text_sentiment_label
 from backend.services.umkm_advisor import generate_product_umkm_advice
 from backend.services.review_presenter import extract_skin_type_only, mask_reviewer_name, present_review_xai
 from backend.services.xai_explainer import aggregate_shap_drivers, get_or_compute_shap
@@ -147,7 +148,8 @@ def append_new_product_reviews(
         }
         new_raw.append(base)
         new_cat.append({
-            **base, "teks_ulasan_bersih": pr["clean_text"], "label_trust": pr["label"], "confidence_trust": pr["confidence"],
+            **base, "teks_ulasan_bersih": pr["clean_text"], "label_trust": pr["label"],
+            "label_sentimen": assign_text_sentiment_label(raw_t, asp=asp), "confidence_trust": pr["confidence"],
             "ada_kalimat_halal": reg["has_halal_sentence"], "polaritas_halal": reg["halal_polarity"] or "",
             "kalimat_halal": " | ".join(reg["halal_sentences"]), "ada_kalimat_bpom": reg["has_bpom_sentence"],
             "isu_keamanan": reg["has_hazard_doubt"],

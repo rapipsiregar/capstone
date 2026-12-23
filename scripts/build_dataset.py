@@ -15,7 +15,7 @@ import pandas as pd
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from backend.config import CATALOG_CSV_PATH, RAW_CSV_PATH, SPLITS_DIR  # noqa: E402
-from backend.services.trust_annotator import annotate_catalog_dataframe, build_curated_splits  # noqa: E402
+from backend.services.dataset_builder import annotate_catalog_dataframe, build_curated_splits  # noqa: E402
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:

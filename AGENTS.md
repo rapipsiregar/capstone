@@ -68,7 +68,7 @@ Kosmetik Halal/
 │   ├── main.py                     <-- Entrypoint Server FastAPI (REST API + Static Web UI)
 │   ├── config.py                   <-- Satu-satunya sumber path data & model (bisa di-override via .env)
 │   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, evaluation
-│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service
+│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service
 ├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, gold_set_kappa.py, benchmark_efficiency.py
 ├── tests/                          <-- Test Suite pytest (TDD, 73 test)
 └── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, dimension_chart.js, detail_xai.js, favicon.svg, images/products/)

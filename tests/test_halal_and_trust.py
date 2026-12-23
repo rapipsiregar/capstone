@@ -10,11 +10,8 @@ import pandas as pd
 import pytest
 
 from backend.services.halal_detector import analyze_halal_and_safety_sentences, highlight_halal_sentences_html
-from backend.services.trust_annotator import (
-    TRUST_LABELS,
-    assign_text_trust_label,
-    build_curated_splits,
-)
+from backend.services.dataset_builder import build_curated_splits
+from backend.services.trust_annotator import TRUST_LABELS, assign_text_trust_label
 
 
 def test_idioms_and_generic_praise_never_counted_as_halal_or_bpom():
