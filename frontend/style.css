@@ -29,6 +29,7 @@
   --xai-lo-ink: #4A1515;
   --halal-bg: #EBF5EE;
   --doubt-bg: #FCEEEE;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%235A605C' stroke-width='1.6'/%3E%3C/svg%3E");
   --backdrop: rgba(30, 34, 32, 0.44);
   --fs-1: 0.75rem;
   --fs-2: 0.875rem;
@@ -96,7 +97,7 @@ input, select, textarea {
   font: inherit; font-size: var(--fs-2); line-height: 1.4; padding: 0.45rem 0.75rem; min-height: 44px;
   border: 1px solid var(--control-border); border-radius: var(--r-ctrl); background: var(--surface); color: var(--ink); min-width: 0; width: 100%;
 }
-select { cursor: pointer; }
+select { cursor: pointer; appearance: none; padding-right: 2.25rem; background: var(--surface) var(--select-arrow) no-repeat right 0.75rem center / 12px 8px; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 textarea { line-height: 1.5; }
 :is(input, select, textarea, button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

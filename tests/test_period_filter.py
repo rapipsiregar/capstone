@@ -53,6 +53,17 @@ def test_summary_chart_and_reviews_follow_the_same_period(live):
     assert seen == whole["product_info"]["total_reviews"] == len(rows)
 
 
+def test_every_product_offers_only_the_years_it_has_reviews_in(live):
+    """All catalog products: gaps stay gaps, and choosing a year does not shorten the list."""
+    df = pd.read_csv(config.CATALOG_CSV_PATH, usecols=["merek_umkm", "nama_produk", "waktu_timestamp"])
+    client, _ = live
+    df["year"] = pd.to_datetime(df["waktu_timestamp"], unit="s", utc=True).dt.tz_convert("Asia/Jakarta").dt.year
+    for (brand, product), rows in df.groupby(["merek_umkm", df["nama_produk"].str.strip().str.lower()]):  # the page ignores letter case
+        wanted = sorted({int(y) for y in rows["year"]}, reverse=True)
+        body = client.get("/api/v1/product-detail", params={"brand": brand, "product": product, "start_date": "1990-01-01", "end_date": "1990-12-31"}).json()
+        assert body["period"]["available_years"] == wanted, (brand, product)
+
+
 def test_period_without_reviews_is_empty_not_an_error(live):
     client, _ = live
     res = client.get("/api/v1/product-detail", params={**ARGS, "start_date": "2017-01-01", "end_date": "2017-12-31"})

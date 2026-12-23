@@ -19,7 +19,7 @@ Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek CHARM, Capsto
 
 ## Baseline Awal Siklus (checkpoint GitHub `bfaf300`, 2026-12-23)
 
-- **Data:** `19.485` ulasan, `5` brand UMKM, `190` produk, `38` kategori. Split trust `12.508 / 1.787 / 3.574`.
+- **Data:** `19.485` ulasan, `5` brand UMKM, `188` produk, `38` kategori. Split trust `12.508 / 1.787 / 3.574`.
 - **Model:** baru model trust. Accuracy `94,29%` dan Macro F1 `86,14%`, diukur terhadap label rubrik otomatis (*silver label*), bukan label manusia.
 - **Aspek:** `7` aspek Tabel 3.1, masih dideteksi aturan klausa. **Sentimen:** belum ada.
 - **Aplikasi:** dashboard 3 tingkat dan grafik 3 dimensi berjalan; `73/73` test lulus.

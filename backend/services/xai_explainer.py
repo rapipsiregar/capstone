@@ -4,7 +4,7 @@ Uses shap.Explainer(..., algorithm='partition') on one model folder at a time; t
 in xai_fidelity.py.
 """
 
-import hashlib, html, json, os, re
+import hashlib, html, json, os, re, threading
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import numpy as np, shap
 from backend.config import SHAP_CACHE_PATH
@@ -28,6 +28,8 @@ POS_ONLY = {"halal", "bpom", "mui", "bpjph", "aman", "terjamin", "bagus", "suka"
 NEG_ONLY = {"iritasi", "perih", "panas", "bruntusan", "beruntusan", "jerawat", "jerawatan", "breakout", "kering", "ketarik", "mengelupas", "kusam", "lengket", "gatal", "merah", "bahaya", "merkuri", "rusak"}
 _EXPLAINER_CACHE: Dict[str, shap.Explainer] = {}
 _DISK_CACHE: Optional[Dict[str, Dict[str, Any]]] = None
+# shap keeps the review being explained on the explainer itself, so requests must take turns
+SHAP_LOCK = threading.RLock()
 
 
 def reset_explainer_cache() -> None:
@@ -88,7 +90,8 @@ def compute_word_attributions(
     raw = str(raw_text or "")
     clean = preprocess_text_advanced(raw).strip() or raw.strip() or EMPTY_TEXT
     probs = predict_proba_matrix([clean], model_dir=model_dir)[0]
-    shap_out = get_partition_shap_explainer(model_dir)([clean], max_evals=max_evals)
+    with SHAP_LOCK:
+        shap_out = get_partition_shap_explainer(model_dir)([clean], max_evals=max_evals)
     merged = _merge_subwords(shap_out.data[0], shap_out.values[0])
     return probs, [w for w, _ in merged], np.array([v for _, v in merged]), np.asarray(shap_out.base_values[0], dtype=float)
 
@@ -169,10 +172,11 @@ def get_or_compute_shap(
         return cache[key]
     if not compute_if_missing:
         return None
-    rec = explain_review_partition_shap(raw_text, model_dir=model_dir)
-    cache[key] = rec
-    save_shap_cache(cache, cache_path)
-    return rec
+    with SHAP_LOCK:
+        if key not in cache:
+            cache[key] = explain_review_partition_shap(raw_text, model_dir=model_dir)
+            save_shap_cache(cache, cache_path)
+    return cache[key]
 
 
 def aggregate_shap_drivers(

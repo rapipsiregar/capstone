@@ -13,7 +13,7 @@ import pandas as pd
 
 from backend.config import ASPECT_SHAP_CACHE_PATH, SENTIMENT_SHAP_CACHE_PATH
 from backend.services.model_targets import TARGETS, explained_outputs, load_thresholds
-from backend.services.xai_explainer import compute_word_attributions, text_md5, top_words
+from backend.services.xai_explainer import SHAP_LOCK, compute_word_attributions, text_md5, top_words
 
 TARGET_CACHE_PATHS: Dict[str, str] = {"sentiment": SENTIMENT_SHAP_CACHE_PATH, "aspect": ASPECT_SHAP_CACHE_PATH}
 _CACHES: Dict[str, Dict[str, Dict[str, Any]]] = {}
@@ -72,8 +72,10 @@ def get_target_explanation(
     cache = load_target_cache(target, cache_path)
     key = text_md5(raw_text)
     if key not in cache and compute_if_missing:
-        cache[key] = explain_target(raw_text, target, model_dir)
-        save_target_cache(target, cache, cache_path)
+        with SHAP_LOCK:
+            if key not in cache:
+                cache[key] = explain_target(raw_text, target, model_dir)
+                save_target_cache(target, cache, cache_path)
     return cache.get(key)
 
 

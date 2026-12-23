@@ -56,7 +56,7 @@ Kosmetik Halal/
 │   └── log/                        <-- Log Setiap Iterasi e/n (Project Diary)
 ├── data/                           <-- Isolasi data aktif vs arsip
 │   ├── used/                       <-- Satu-satunya data aktif (5 brand lokal, Opsi 1B: 19.485 ulasan)
-│   │   ├── raw/                    <-- 1. Mentah: cosmetics_reviews_umkm.csv (5 brand, 190 produk, 38 kategori)
+│   │   ├── raw/                    <-- 1. Mentah: cosmetics_reviews_umkm.csv (5 brand, 190 nama produk, 38 kategori)
 │   │   ├── processed/              <-- 2. Bersih + label: catalog_reviews_umkm.csv (dibaca dashboard)
 │   │   └── splits/                 <-- 3. Siap latih: train/val/test.csv (70/10/20 dari 19.477 ulasan: 13.633 / 1.948 / 3.896) + aspect_extra_train.csv dari arsip, khusus latih aspek (diabaikan git)
 │   └── archive/                    <-- Arsip terisolasi 245/240 brand lama (340.993 & 336.482 baris; diabaikan git)
@@ -70,7 +70,7 @@ Kosmetik Halal/
 │   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, review-words, evaluation
 │   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, aspect_polarity, communication_aspects, trust_annotator, sentiment_annotator, dataset_builder, dataset_splits, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service, aspect_summary, trust_summary, sentiment_summary, period_filter, catalog_inference, model_targets, indobert_training, indobert_evaluation, xai_targets, xai_fidelity, review_presenter
 ├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, infer_catalog.py, build_shap_cache.py, evaluate_explanations.py, gold_set_kappa.py, benchmark_efficiency.py, benchmark_low_ram.py, score_usability.py
-├── tests/                          <-- Test Suite pytest (TDD, 281 test)
+├── tests/                          <-- Test Suite pytest (TDD, 303 test)
 └── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, product.css, dimension_chart.js, product_summary.js, product_sentiment.js, period_filter.js, review_words.js, detail_xai.js, favicon.svg, images/products/)
 ```
 
@@ -180,13 +180,13 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
   - Seluruh teks ulasan konsumen wajib dipastikan utuh (tidak terpotong `... Read more`) agar interpretasi NLP dan visualisasi Explainable AI (SHAP) valid.
 - **HANYA DATA ASLI, REAL, DAN TIDAK DUPLIKAT**:
   - Seluruh pipeline NLP, dataset splitting (train/val/test), pelatihan model IndoBERT, evaluasi metrik, serta visualisasi dashboard **WAJIB 100% menggunakan data asli (real), otentik, dan bersih tanpa duplikasi**.
-  - Sumber data empiris aktif proyek ini adalah **`./data/used/raw/cosmetics_reviews_umkm.csv`** (`19.485` ulasan lengkap hasil penarikan penuh Opsi 1B untuk `5` brand fokus (bukti halal, BPOM, dan skala usaha per brand di `./docs/registri-halal-umkm.md`): `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`, mencakup `190` produk lintas `38` kategori per 2026-12-23; dataset lokal awal `340.993` baris diarsipkan terisolasi di `./data/archive/`) serta ulasan riil produk baru yang ditambahkan pengguna (`POST /api/v1/products`). Data tanpa nama produk & brand atau merek global/asing dilarang digunakan.
+  - Sumber data empiris aktif proyek ini adalah **`./data/used/raw/cosmetics_reviews_umkm.csv`** (`19.485` ulasan lengkap hasil penarikan penuh Opsi 1B untuk `5` brand fokus (bukti halal, BPOM, dan skala usaha per brand di `./docs/registri-halal-umkm.md`): `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`, mencakup `188` produk (`190` ejaan nama di data mentah) lintas `38` kategori per 2026-12-23; dataset lokal awal `340.993` baris diarsipkan terisolasi di `./data/archive/`) serta ulasan riil produk baru yang ditambahkan pengguna (`POST /api/v1/products`). Data tanpa nama produk & brand atau merek global/asing dilarang digunakan.
   - **Pengecualian arsip (disetujui user 2026-12-23):** ulasan brand lain di `./data/archive/` boleh dipakai **hanya sebagai data latih**. Dilarang masuk ke data validasi, data uji, katalog, API, maupun UI; UI web tetap 5 brand UMKM.
 
 ## 13. Larangan Keras Hardcoding Data & Komponen (Strict Dynamic Data Protocol)
 - **DILARANG KERAS MENG-HARDCODE DATA DI FRONTEND / BACKEND**:
   - Dilarang menuliskan opsi kategori produk, daftar brand kosmetik, nama produk, jumlah statistik, atau ulasan secara statis/hardcoded di dalam tag HTML (`<option>`, `<button>`, `<div class="card">`, dll.) ataupun di dalam array/objek statis JavaScript frontend.
-  - Seluruh kategori (`38` kategori), brand UMKM fokus (`5` brand: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`), produk kosmetik (`190` produk unik / `190` pasangan brand-produk), dan ulasan konsumen (`19.485` ulasan; proporsi kepercayaan, sentimen, dan aspek berasal dari prediksi ketiga model; evaluasi memakai `3.896` ulasan uji) per 2026-12-23 dan bertambah lewat `POST /api/v1/products`, **WAJIB dimuat secara 100% dinamis (dynamically loaded)** via endpoint REST API backend yang membaca langsung dari dataset aktif `./data/used/processed/catalog_reviews_umkm.csv`.
+  - Seluruh kategori (`38` kategori), brand UMKM fokus (`5` brand: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`), produk kosmetik (`188` produk unik / `188` pasangan brand-produk), dan ulasan konsumen (`19.485` ulasan; proporsi kepercayaan, sentimen, dan aspek berasal dari prediksi ketiga model; evaluasi memakai `3.896` ulasan uji) per 2026-12-23 dan bertambah lewat `POST /api/v1/products`, **WAJIB dimuat secara 100% dinamis (dynamically loaded)** via endpoint REST API backend yang membaca langsung dari dataset aktif `./data/used/processed/catalog_reviews_umkm.csv`.
   - Jika dataset mengalami pembaruan, penambahan ulasan baru, atau sinkronisasi data, antarmuka web dashboard wajib secara otomatis merefleksikan data terkini tanpa memerlukan perubahan kode HTML/JS statis.
 
 ## 14. Integritas Visual & Foto Produk Asli (Strict Authentic Product Media Protocol)

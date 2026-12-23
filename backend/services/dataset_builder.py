@@ -19,12 +19,35 @@ CATALOG_COLUMNS = [
     "pred_trust_level", "conf_trust", "trust_dimension",
 ]
 
+# Typing mistakes in the source catalog that split one product in two
+NAME_TYPOS = {"treament": "treatment"}
+
+
+def _name_key(name: str) -> str:
+    """Returns the name in lowercase with single spaces and the known typing mistakes corrected."""
+    return " ".join(NAME_TYPOS.get(word, word) for word in str(name).lower().split())
+
+
+def unify_product_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Gives one spelling to names of one brand that differ only in letter case, spacing, or a known typo.
+
+    The most used correct spelling that is not all capitals wins; every other name stays as it is.
+    """
+    out = df.copy()
+    keys = out["nama_produk"].map(_name_key)
+    for (_, key), names in out.groupby(["merek_umkm", keys])["nama_produk"]:
+        if names.nunique() > 1:
+            best = max(names.value_counts().items(), key=lambda item: (" ".join(item[0].lower().split()) == key, not item[0].isupper(), item[1]))[0]
+            out.loc[names.index, "nama_produk"] = " ".join(best.split())
+    return out
+
 
 def load_unique_reviews(raw_csv_path: str) -> pd.DataFrame:
     """Loads raw reviews that have a brand, a product, and text, keeping one row per identical text."""
     df = pd.read_csv(raw_csv_path).dropna(subset=["merek_umkm", "nama_produk", "teks_ulasan_mentah"]).copy()
     df["teks_ulasan_mentah"] = df["teks_ulasan_mentah"].astype(str).str.strip()
-    return df[df["teks_ulasan_mentah"] != ""].drop_duplicates(subset=["teks_ulasan_mentah"]).reset_index(drop=True)
+    df = df[df["teks_ulasan_mentah"] != ""].drop_duplicates(subset=["teks_ulasan_mentah"]).reset_index(drop=True)
+    return unify_product_names(df)
 
 
 def annotate_catalog_dataframe(df: pd.DataFrame) -> pd.DataFrame:

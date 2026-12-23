@@ -14,6 +14,7 @@ import pandas as pd
 from backend.services.aspect_summary import build_review_aspect_tags, summarize_product_dimensions
 from backend.services.catalog_inference import predict_review_columns
 from backend.services.communication_aspects import extract_review_communication_aspects
+from backend.services.dataset_builder import unify_product_names
 from backend.services.halal_detector import analyze_halal_and_safety_sentences
 from backend.services.period_filter import available_years, filter_period
 from backend.services.preprocessor import normalize_text_key, preprocess_text_advanced
@@ -51,6 +52,7 @@ def build_product_detail_response(
         raise HTTPException(status_code=404, detail="Produk tidak ditemukan di katalog.")
 
     b_str, p_str, c_str = str(sub["merek_umkm"].iloc[0]), str(sub["nama_produk"].iloc[0]), str(sub["kategori_produk"].iloc[0])
+    product_years = available_years(sub)
     sub = filter_period(sub, start_date, end_date)
     total_all = len(sub)
     drivers = aggregate_shap_drivers(sub["teks_ulasan_mentah"].dropna().astype(str).tolist(), cache_path=shap_cache_file, vocabulary=reason_vocabulary(familiar_words(df), b_str, p_str))
@@ -108,7 +110,7 @@ def build_product_detail_response(
             "photo": resolve_photo_fn(b_str, p_str),
             "trust_dimensions": trust_dimensions,
         },
-        "period": {"start_date": start_date, "end_date": end_date, "available_years": available_years(df)},
+        "period": {"start_date": start_date, "end_date": end_date, "available_years": product_years},
         "shap_drivers": drivers,
         "umkm_advice": generate_product_umkm_advice(sub, drivers, dimension_summary=trust_dimensions),
         "filtered_reviews_count": len(view_df),
@@ -159,7 +161,7 @@ def append_new_product_reviews(
         })
 
     os.makedirs(os.path.dirname(catalog_csv_path) or ".", exist_ok=True)
-    pd.concat([df, pd.DataFrame(new_cat)], ignore_index=True).to_csv(catalog_csv_path, index=False, encoding="utf-8-sig")
+    unify_product_names(pd.concat([df, pd.DataFrame(new_cat)], ignore_index=True)).to_csv(catalog_csv_path, index=False, encoding="utf-8-sig")
     if os.path.exists(raw_csv_path):
         pd.concat([pd.read_csv(raw_csv_path), pd.DataFrame(new_raw)], ignore_index=True).to_csv(raw_csv_path, index=False, encoding="utf-8-sig")
     reload_cache_fn()

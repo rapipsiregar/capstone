@@ -122,7 +122,7 @@
       const nextProd = params.get('product') || '';
       if (detailState.brand !== nextBrand || detailState.product !== nextProd) {
         Object.assign(detailState, { brand: nextBrand, product: nextProd, trust: '', claimOnly: false, year: '', page: 1 });
-        document.getElementById('selPeriod').value = '';
+        window.CHARM.fillPeriodOptions([], '');
         document.getElementById('selDetailTrust').value = '';
         document.getElementById('chkDetailClaim').checked = false;
       }

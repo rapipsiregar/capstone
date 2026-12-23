@@ -18,7 +18,7 @@ def _local_time(df: pd.DataFrame) -> pd.Series:
 
 
 def available_years(df: pd.DataFrame) -> List[int]:
-    """Lists the years that have reviews in the catalog, newest first."""
+    """Lists only the years that have reviews in the given rows, newest first."""
     if df.empty or "waktu_timestamp" not in df.columns:
         return []
     return sorted({int(y) for y in _local_time(df).dt.year.dropna()}, reverse=True)

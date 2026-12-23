@@ -1,6 +1,7 @@
 """TDD tests for sentiment and aspect explanations with one separate cache per target (Task 3.2)."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -87,3 +88,15 @@ def test_words_split_into_strengthening_and_weakening(monkeypatch):
 def test_partition_values_have_one_column_per_label(tiny_models):
     _, words, values, base = compute_word_attributions(TEXT, tiny_models["aspect"], 32)
     assert values.shape == (len(words), 7) and base.shape == (7,)
+
+
+def test_simultaneous_requests_get_the_same_explanations_as_one_by_one(tiny_models):
+    """Two pages opened at once share one explainer; their reviews must not disturb each other."""
+    folder = tiny_models["sentiment"]
+    texts = [" ".join(["bagus", "banget", "kulit", "jadi", "lembut", "tapi", "agak", "lengket"][: 2 + i % 7] * (1 + i % 3)) for i in range(16)]
+    alone = [compute_word_attributions(t, folder)[1:3] for t in texts]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        together = list(pool.map(lambda t: compute_word_attributions(t, folder)[1:3], texts))
+    for (words, values), (words_together, values_together) in zip(alone, together):
+        assert words == words_together
+        np.testing.assert_allclose(values, values_together, atol=1e-4)

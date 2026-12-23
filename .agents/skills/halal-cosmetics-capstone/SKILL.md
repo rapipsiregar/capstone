@@ -13,7 +13,7 @@ Panduan prosedur teknis selaras dengan arsitektur tunggal studi fokus 5 brand ko
 ---
 
 ## 1. Aturan Dataset & Identitas Produk (`../../../data/used/` vs `../../../data/archive/`)
-- Sumber dataset mentah tunggal aktif: `../../../data/used/raw/cosmetics_reviews_umkm.csv` (`19.485` ulasan bersih hasil panen penuh Opsi 1B dari `5` brand fokus: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`; `190` produk unik lintas `38` kategori; dataset lama `340.993` baris diisolasi di `../../../data/archive/`).
+- Sumber dataset mentah tunggal aktif: `../../../data/used/raw/cosmetics_reviews_umkm.csv` (`19.485` ulasan bersih hasil panen penuh Opsi 1B dari `5` brand fokus: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`; `188` produk unik (`190` ejaan nama di data mentah) lintas `38` kategori; dataset lama `340.993` baris diisolasi di `../../../data/archive/`).
 - **Wajib lengkap `merek_umkm` dan `nama_produk`**: data tanpa identitas brand dan nama produk dilarang digunakan.
 - Katalog aktif (`../../../data/used/processed/catalog_reviews_umkm.csv`, dilengkapi kolom `aspek_positif` dan `aspek_keluhan`) dan split bersama tiga target `70/10/20` (`13.633 / 1.948 / 3.896`) dibangun melalui `../../../scripts/build_dataset.py` (`../../../backend/services/dataset_splits.py`). Setelah itu jalankan `../../../scripts/infer_catalog.py`, karena membangun ulang katalog menghapus kolom prediksi. Seluruh path didefinisikan di `../../../backend/config.py`; cache PartitionSHAP (`1.786 / 19.485` ulasan) di `../../../models/shap_cache*.json`, satu berkas per model.
 

@@ -12,7 +12,7 @@ Aplikasi **NLP** berbasis **IndoBERT** (`indobenchmark/indobert-base-p1`) dan **
    | 7 aspek komunikasi | 98,59% (`1 - Hamming Loss`) | 81,64% | belum tercapai | 0,1512 vs 0,0251 |
 
    - **Sumber label:** *silver label* dari rubrik teks, bukan label manusia. Accuracy tinggi pada sentimen dan aspek dipengaruhi data yang timpang, jadi baca Macro F1. Rincian per kelas: [`models/evaluation_metrics.json`](./models/evaluation_metrics.json) dan [`docs/log/`](./docs/log/).
-   - **Data:** `19.485` ulasan dari `190` produk pada 5 brand. Split bersama 70/10/20: `13.633` latih, `1.948` validasi, `3.896` uji. Model aspek mendapat tambahan `1.554` ulasan arsip brand lain, khusus untuk latih.
+   - **Data:** `19.485` ulasan dari `188` produk pada 5 brand. Split bersama 70/10/20: `13.633` latih, `1.948` validasi, `3.896` uji. Model aspek mendapat tambahan `1.554` ulasan arsip brand lain, khusus untuk latih.
    - **Di dashboard:** proporsi kepercayaan, sentimen, dan jumlah aspek berasal dari prediksi model yang disimpan di katalog (`19.485 / 19.485` ulasan). Aturan teks menentukan arah positif atau keluhan tiap aspek serta jumlah ulasan yang membahas Halal dan BPOM.
 2. **XAI tunggal (`PartitionSHAP`)** untuk ketiga model, dengan cache terpisah per model. Kolom terakhir tabel membandingkan penurunan keyakinan saat 5 kata terpenting dihapus dengan saat kata acak sejumlah yang sama dihapus, pada `400` ulasan uji acak.
 3. **Deteksi kalimat Halal kontekstual & ekstraksi klausa 7 aspek komunikasi**: menyorot kalimat utuh yang membahas status/sertifikasi/kenyamanan ibadah tanpa menyamaratakan pujian umum (*"bagus"*, *"ori"*) atau kiasan (*"susuk halal"*), serta memecah klausa kontras untuk memetakan **7 Aspek Komunikasi ke 3 Dimensi Kepercayaan Publik** (Tabel 3.1 CD-3: `Kualitas dan keamanan produk` [`Kualitas`, `Keamanan`, `BPOM`]; `Integritas klaim kehalalan` [`Kehalalan`, `Sertifikasi Halal`, `Klaim Produk`]; `Transparansi dan responsivitas` [`Transparansi Informasi`]) dengan pemisahan arah `Kepercayaan tinggi` vs `Ragu atau keluhan` terdeduplikasi per ulasan (`./backend/services/communication_aspects.py`).
@@ -61,7 +61,7 @@ Kosmetik Halal/
 ├── data/
 │   ├── used/                           # SATU-SATUNYA DATA AKTIF (5 brand lokal, Opsi 1B)
 │   │   ├── raw/
-│   │   │   └── cosmetics_reviews_umkm.csv      # 1. Mentah bersih: 19.485 ulasan (8,83 MB; 5 brand, 190 produk, 38 kategori)
+│   │   │   └── cosmetics_reviews_umkm.csv      # 1. Mentah bersih: 19.485 ulasan (8,83 MB; 5 brand, 190 nama produk, 38 kategori)
 │   │   ├── processed/
 │   │   │   └── catalog_reviews_umkm.csv        # 2. Bersih + label rubrik + prediksi 3 model: 19.485 ulasan (dibaca dashboard)
 │   │   ├── splits/                             # 3. Siap latih 70/10/20 alami (19.477 ulasan; diabaikan git)
@@ -112,7 +112,7 @@ Kosmetik Halal/
 │   ├── benchmark_low_ram.py            # RAM puncak & waktu respons tanpa GPU
 │   ├── gold_set_kappa.py               # Validasi Gold Set buta 120 ulasan & evaluator Cohen's kappa
 │   └── benchmark_efficiency.py         # Benchmark efisiensi waktu sistem CHARM vs pembacaan manual UMKM
-├── tests/                              # Suite pytest (TDD, 281 test)
+├── tests/                              # Suite pytest (TDD, 303 test)
 ├── .env.example                        # Template konfigurasi data/used/; salin menjadi .env (diabaikan git)
 ├── .gitignore
 ├── AGENTS.md                           # Aturan main & peran eksekusi AI agent

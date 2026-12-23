@@ -4,8 +4,10 @@ import json
 from urllib.parse import quote
 from urllib.request import urlopen
 
+import pandas as pd
 import pytest
 
+from backend import config
 from tests.conftest import WIDTHS
 from tests.test_ui_media import assert_no_overflow_or_errors
 
@@ -34,6 +36,7 @@ def test_summary_chart_and_list_change_together(open_page, live_url, width) -> N
 @pytest.mark.parametrize("width", WIDTHS)
 def test_period_without_reviews_is_honest_and_reversible(open_page, width) -> None:
     page = open_page(ROUTE, width)
+    page.evaluate("document.getElementById('selPeriod').add(new Option('Tahun 2017', '2017'))")  # a list that went stale
     page.select_option("#selPeriod", "2017")
     page.wait_for_selector("#emptyPeriod")
     assert "Belum ada ulasan Comedo Mask pada tahun 2017" in page.inner_text("#emptyPeriod")
@@ -44,6 +47,30 @@ def test_period_without_reviews_is_honest_and_reversible(open_page, width) -> No
     page.click("#btnAllPeriods")
     page.wait_for_selector(".product-verdict")
     assert page.input_value("#selPeriod") == "" and page.locator("#productDimensionsPanel").is_visible()
+
+
+@pytest.mark.parametrize("brand, product", [("Raiku Beauty", "Pressed Powder"), ("Envygreen", "Comedo Mask"), ("Bio Beauty Lab", "Capsibright Elixir Radiance Serum")])
+def test_every_offered_year_shows_reviews(open_page, brand, product) -> None:
+    rows = pd.read_csv(config.CATALOG_CSV_PATH, usecols=["merek_umkm", "nama_produk", "waktu_timestamp"])
+    rows = rows[(rows["merek_umkm"] == brand) & (rows["nama_produk"] == product)]
+    counts = pd.to_datetime(rows["waktu_timestamp"], unit="s", utc=True).dt.tz_convert("Asia/Jakarta").dt.year.value_counts()
+    page = open_page(f"#/product?brand={quote(brand)}&product={quote(product)}", 1440)
+    page.set_default_timeout(30_000)
+    assert page.locator("#selPeriod option").all_inner_texts() == ["Semua periode"] + [f"Tahun {y}" for y in sorted(counts.index, reverse=True)]
+    for year, total in counts.items():
+        page.select_option("#selPeriod", str(year))
+        page.wait_for_function("n => document.querySelector('#productReviewsHeading').textContent.includes(n)", arg=f"({total} Ulasan)")
+        page.wait_for_selector("#reviewList .review-card")
+        assert page.locator("#emptyPeriod").count() == 0
+    assert_no_overflow_or_errors(page)
+
+
+def test_years_of_the_previous_product_are_gone_while_the_next_one_loads(open_page) -> None:
+    page = open_page(ROUTE, 1440)
+    page.route("**/api/v1/product-detail?*", lambda route: None)
+    page.evaluate("location.hash = '#/product?brand=Raiku%20Beauty&product=Pressed%20Powder'")
+    page.wait_for_function("document.querySelector('#selPeriod').options.length === 1")
+    page.unroute("**/api/v1/product-detail?*")
 
 
 def test_period_resets_when_another_product_is_opened(open_page) -> None:
