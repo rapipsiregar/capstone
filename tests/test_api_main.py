@@ -26,7 +26,7 @@ def test_umkm_ui_has_three_level_flow_and_zero_technical_jargon():
 
     fe_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend"
     banned = ("partitionshap", "indobert", "focal loss", "confusion matrix", "macro f1")
-    fe_files = [n for n in ("index.html", "app.js", "dimension_chart.js", "detail_xai.js") if (fe_dir / n).exists()]
+    fe_files = [n for n in ("index.html", "app.js", "dimension_chart.js", "detail_xai.js", "product_summary.js") if (fe_dir / n).exists()]
     for name in fe_files:
         content = (fe_dir / name).read_text(encoding="utf-8")
         visible = re.sub(r"<!--.*?-->|/\*.*?\*/|//[^\n]*", "", content, flags=re.DOTALL)
@@ -62,7 +62,7 @@ def test_frontend_copy_uses_only_five_focus_umkm_brands_and_honest_photo_placeho
 
     fe_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend"
     retired = ("wardah", "emina", "azarine", "viva", "skin game")
-    for name in ("index.html", "app.js", "detail_xai.js"):
+    for name in ("index.html", "app.js", "detail_xai.js", "product_summary.js"):
         content = (fe_dir / name).read_text(encoding="utf-8")
         low = content.lower()
         for brand in retired:
@@ -70,7 +70,7 @@ def test_frontend_copy_uses_only_five_focus_umkm_brands_and_honest_photo_placeho
     html = (fe_dir / "index.html").read_text(encoding="utf-8")
     assert 'placeholder="Nama Brand"' in html
     assert 'placeholder="Nama Produk"' in html
-    detail_js = (fe_dir / "detail_xai.js").read_text(encoding="utf-8")
+    detail_js = (fe_dir / "product_summary.js").read_text(encoding="utf-8")
     assert "Foto kemasan belum tersedia" in detail_js
 
 
@@ -138,7 +138,7 @@ def test_brand_logos_on_page_1_and_product_photos_on_pages_2_and_3(tmp_path) -> 
 
     fe_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend"
     app_js = (fe_dir / "app.js").read_text(encoding="utf-8")
-    detail_js = (fe_dir / "detail_xai.js").read_text(encoding="utf-8")
+    detail_js = (fe_dir / "product_summary.js").read_text(encoding="utf-8")
     css = (fe_dir / "style.css").read_text(encoding="utf-8")
 
     assert "brand-logo" in app_js and "b.logo" in app_js

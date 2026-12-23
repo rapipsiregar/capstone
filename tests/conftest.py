@@ -46,6 +46,7 @@ def open_page(browser, live_url):
 
     def _open(route: str, width: int, before=None):
         page = browser.new_page(viewport={"width": width, "height": WIDTHS[width]})
+        page.set_default_timeout(10_000)
         page.errors = []
         page.on("pageerror", lambda exc: page.errors.append(str(exc)))
         page.on("console", lambda msg: page.errors.append(msg.text) if msg.type == "error" else None)
