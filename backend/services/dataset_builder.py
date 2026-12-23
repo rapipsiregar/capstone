@@ -11,6 +11,14 @@ from backend.services.preprocessor import preprocess_text_advanced
 from backend.services.sentiment_annotator import assign_text_sentiment_label
 from backend.services.trust_annotator import assign_text_trust_label
 
+CATALOG_COLUMNS = [
+    "sumber_api", "merek_umkm", "kategori_produk", "nama_produk", "penulis_ulasan", "kondisi_kulit_usia",
+    "rating_bintang", "status_rekomendasi", "teks_ulasan_mentah", "waktu_timestamp", "teks_ulasan_bersih",
+    "label_trust", "label_sentimen", "ada_kalimat_halal", "polaritas_halal", "kalimat_halal", "ada_kalimat_bpom",
+    "isu_keamanan", "aspek_positif", "aspek_keluhan", "pred_sentiment", "conf_sentiment", "pred_aspect", "conf_aspect",
+    "pred_trust_level", "conf_trust", "trust_dimension",
+]
+
 
 def load_unique_reviews(raw_csv_path: str) -> pd.DataFrame:
     """Loads raw reviews that have a brand, a product, and text, keeping one row per identical text."""

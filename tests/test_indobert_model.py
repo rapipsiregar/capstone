@@ -4,6 +4,8 @@ Verifies Class-Weighted Focal Loss (gamma=2.0), inverse-frequency class weights,
 and the 3-class output contract (Low Trust, Moderate Trust, High Trust).
 """
 
+import dataclasses
+
 import torch
 from transformers import BertConfig, BertForSequenceClassification, BertTokenizerFast
 from tokenizers import Tokenizer
@@ -12,6 +14,7 @@ from tokenizers.pre_tokenizers import Whitespace
 
 from backend.services.indobert_model import predict_trust_batch, reset_model_cache
 from backend.services.indobert_utils import ClassWeightedFocalLoss, compute_class_weights
+from backend.services.model_targets import TARGETS
 
 
 def _create_tiny_local_bert(base_dir):
@@ -30,6 +33,21 @@ def _create_tiny_local_bert(base_dir):
     model = BertForSequenceClassification(cfg)
     fast_tok.save_pretrained(str(base_dir))
     model.save_pretrained(str(base_dir))
+
+
+def use_tiny_models(tmp_path, monkeypatch):
+    """Points the sentiment and aspect targets at tiny local models, so tests never need the real weights."""
+    for target in ("sentiment", "aspect"):
+        spec, folder = TARGETS[target], tmp_path / f"tiny_{target}"
+        folder.mkdir()
+        _create_tiny_local_bert(folder)
+        cfg = BertConfig(
+            vocab_size=14, hidden_size=32, num_hidden_layers=1, num_attention_heads=2, intermediate_size=64,
+            id2label=dict(enumerate(spec.labels)), label2id={n: i for i, n in enumerate(spec.labels)},
+            problem_type="multi_label_classification" if spec.multi_label else "single_label_classification",
+        )
+        BertForSequenceClassification(cfg).save_pretrained(str(folder))
+        monkeypatch.setitem(TARGETS, target, dataclasses.replace(spec, model_dir=str(folder)))
 
 
 def test_focal_loss_downweights_easy_examples_and_applies_class_weights():
