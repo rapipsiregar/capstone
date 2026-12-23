@@ -5,14 +5,57 @@
   "product_total_reviews": 628,
   "shap_evaluated_reviews": 25,
   "shap_max_evals": 48,
-  "warmup_load_sec": 2.6561,
-  "indobert_plus_halal_total_sec": 2.5772,
-  "indobert_plus_halal_per_review_sec": 0.0041,
-  "live_partition_shap_sample_total_sec": 4.7989,
-  "live_partition_shap_per_review_sec": 0.192,
-  "combined_pipeline_per_review_sec": 0.1961,
+  "warmup_load_sec": 5.3737,
+  "indobert_plus_halal_total_sec": 1.4202,
+  "indobert_plus_halal_per_review_sec": 0.0023,
+  "live_partition_shap_sample_total_sec": 4.9997,
+  "live_partition_shap_per_review_sec": 0.2,
+  "combined_pipeline_per_review_sec": 0.2022,
   "manual_baseline_sec_per_review": 45.0,
   "estimated_manual_total_minutes": 471.0,
-  "estimated_charm_full_xai_total_minutes": 2.05,
-  "speedup_factor_vs_manual": 229.52
+  "estimated_charm_full_xai_total_minutes": 2.12,
+  "speedup_factor_vs_manual": 222.5,
+  "tanpa_gpu": {
+    "cuda_available": false,
+    "tanggal": "2026-12-23",
+    "installed_ram_gb": 16.0,
+    "cpu_threads": 16,
+    "produk_uji": {
+      "brand": "Envygreen",
+      "product": "Comedo Mask"
+    },
+    "server_menyala_sec": 7.84,
+    "permintaan_pertama": {
+      "beranda_sec": 0.1
+    },
+    "halaman_tersimpan": {
+      "beranda": {
+        "requests": 10,
+        "median_sec": 0.027,
+        "max_sec": 0.034
+      },
+      "brand": {
+        "requests": 10,
+        "median_sec": 0.132,
+        "max_sec": 0.291
+      },
+      "produk": {
+        "requests": 10,
+        "median_sec": 0.039,
+        "max_sec": 0.047
+      }
+    },
+    "analisis_langsung": {
+      "halaman_9_produk_sec": 18.922,
+      "kata_penentu_sec": [
+        3.896,
+        3.319
+      ]
+    },
+    "peak_ram_mb": {
+      "halaman_tersimpan": 664.9,
+      "setelah_analisis_langsung": 2326.1
+    },
+    "catatan": "Diukur di laptop dengan RAM terpasang 16 GB dan CUDA dimatikan, bukan perangkat 8 GB sungguhan. RAM hanya menghitung proses server, tidak termasuk browser dan sistem operasi. Waktu adalah waktu jawaban API, bukan waktu gambar halaman."
+  }
 }

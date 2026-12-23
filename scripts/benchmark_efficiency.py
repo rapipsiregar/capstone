@@ -103,6 +103,11 @@ def run_efficiency_benchmark(
         "estimated_charm_full_xai_total_minutes": round(charm_full_xai_total_sec / 60.0, 2),
         "speedup_factor_vs_manual": round(manual_sec_per_review / max(1e-6, combined_per_rev), 2),
     }
+    if os.path.exists(output_json_path):
+        with open(output_json_path, encoding="utf-8") as fh:
+            stored = json.load(fh)
+        if "tanpa_gpu" in stored:
+            report["tanpa_gpu"] = stored["tanpa_gpu"]
     os.makedirs(os.path.dirname(output_json_path) or ".", exist_ok=True)
     with open(output_json_path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2, ensure_ascii=False)
