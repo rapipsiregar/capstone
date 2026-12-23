@@ -7,6 +7,7 @@
 
   function buildReviewReason(r, esc) {
     if (r.xai_summary) return esc(r.xai_summary);
+    if (!r.trust_label) return 'Ulasan ini belum dianalisis sistem.';
     const q = arr => arr.slice(0, 3).map(w => `"${esc(w)}"`).join(', ');
     if (r.trust_label === 'Low Trust') {
       return r.top_low_words && r.top_low_words.length
@@ -26,7 +27,7 @@
   }
 
   async function loadProductDetail() {
-    const { esc, fmt, trustTagClass, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager } = window.CHARM;
+    const { esc, fmt, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager } = window.CHARM;
     const list = document.getElementById('reviewList');
 
     document.getElementById('crumbProdBrandLink').textContent = detailState.brand || 'Brand';
@@ -72,12 +73,13 @@
             <div class="review-meta">
               <span><strong>${esc(maskAuthor(r.author))}</strong>${skin ? ` · ${esc(skin)}` : ''} · ${esc(r.source_platform)}</span>
               <div class="tag-row">
-                <span class="tag ${trustTagClass(r.trust_label)}">${esc(r.trust_label)}</span>
+                ${trustTag(r.trust_label)}
                 ${renderAspectTags(r.aspect_tags)}
               </div>
             </div>
             <p class="review-text">${r.highlighted_html}</p>
             <div class="review-reason">${buildReviewReason(r, esc)}</div>
+            ${window.CHARM.reviewWordsHtml(r.review_id)}
           </article>`;
       }).join('');
 

@@ -2,16 +2,11 @@
  * CHARM Level 3 top panel: product photo, name, buyer trust verdict, and Halal/BPOM conclusion (<= 256 LOC).
  */
 (function () {
-  function dominantProductTrust(tc) {
-    const hi = tc['High Trust'] || 0, mod = tc['Moderate Trust'] || 0, lo = tc['Low Trust'] || 0;
-    if (hi >= mod && hi >= lo) return 'High Trust';
-    return mod >= lo ? 'Moderate Trust' : 'Low Trust';
-  }
-
-  function trustCell(dot, label, pct, count, fmt) {
+  function trustCell(dot, label, pct, count) {
+    const { fmt, fmtPct } = window.CHARM;
     return `<div class="stat-cell">
         <span class="stat-lbl"><span class="dot ${dot}"></span>${label}</span>
-        <strong class="stat-val">${pct}%</strong>
+        <strong class="stat-val">${fmtPct(pct)}</strong>
         <span class="stat-sub">${fmt(count)} ulasan pembeli</span>
       </div>`;
   }
@@ -19,7 +14,6 @@
   function renderProductHeader(info, adv) {
     const { esc, fmt, trustTagClass } = window.CHARM;
     const tc = info.trust_counts || {};
-    const dom = dominantProductTrust(tc);
     const photoHtml = info.photo
       ? `<div class="product-photo"><img class="product-thumb" src="${esc(info.photo)}" alt="Kemasan ${esc(info.product_name)}" fetchpriority="high"></div>` : '';
     const photoNote = info.photo ? '' : ' · Foto kemasan belum tersedia';
@@ -34,12 +28,12 @@
       <div class="product-verdict">
         <div class="product-verdict-head">
           <h2>Konklusi Tingkat Kepercayaan Pembeli</h2>
-          <span class="tag ${trustTagClass(dom)}">Dominan ${esc(dom)}</span>
+          <span class="tag ${trustTagClass(info.dominant_trust)}">${info.dominant_trust ? `Dominan ${esc(info.dominant_trust)}` : 'Belum dianalisis'}</span>
         </div>
         <div class="stat-strip-3">
-          ${trustCell('dot-hi', 'High Trust', info.high_trust_pct, tc['High Trust'], fmt)}
-          ${trustCell('dot-md', 'Moderate Trust', info.moderate_trust_pct, tc['Moderate Trust'], fmt)}
-          ${trustCell('dot-lo', 'Low Trust', info.low_trust_pct, tc['Low Trust'], fmt)}
+          ${trustCell('dot-hi', 'High Trust', info.high_trust_pct, tc['High Trust'])}
+          ${trustCell('dot-md', 'Moderate Trust', info.moderate_trust_pct, tc['Moderate Trust'])}
+          ${trustCell('dot-lo', 'Low Trust', info.low_trust_pct, tc['Low Trust'])}
         </div>
       </div>
       <div class="product-notes summary-stack">

@@ -7,7 +7,8 @@ from 3-class Trust distributions, dominant Tabel 3.1 aspects, and genuine Halal 
 from typing import Any, Dict, List, Optional
 import pandas as pd
 
-from backend.services.communication_aspects import summarize_product_dimensions
+from backend.services.aspect_summary import summarize_product_dimensions
+from backend.services.trust_summary import summarize_trust
 
 
 def _fmt_int(n: int) -> str:
@@ -61,11 +62,9 @@ def generate_product_umkm_advice(
     else:
         brand, prod = "UMKM kosmetik lokal", "seluruh katalog kosmetik lokal"
 
-    trust_counts = df_subset["label_trust"].value_counts().to_dict() if "label_trust" in df_subset.columns else {}
-    hi_cnt = int(trust_counts.get("High Trust", 0))
-    mod_cnt = int(trust_counts.get("Moderate Trust", 0))
-    lo_cnt = int(trust_counts.get("Low Trust", 0))
-    hi_pct, mod_pct, lo_pct = round(hi_cnt / total * 100, 1), round(mod_cnt / total * 100, 1), round(lo_cnt / total * 100, 1)
+    trust = summarize_trust(df_subset)
+    hi_cnt, mod_cnt, lo_cnt = (trust["trust_counts"][k] for k in ("High Trust", "Moderate Trust", "Low Trust"))
+    hi_pct, mod_pct, lo_pct = (trust[k] or 0.0 for k in ("high_trust_pct", "moderate_trust_pct", "low_trust_pct"))
 
     halal_rows = df_subset[df_subset["ada_kalimat_halal"].fillna(False).astype(bool)] if "ada_kalimat_halal" in df_subset.columns else pd.DataFrame()
     halal_aff = int((halal_rows["polaritas_halal"] == "affirmation").sum()) if not halal_rows.empty and "polaritas_halal" in halal_rows.columns else 0
@@ -104,6 +103,10 @@ def generate_product_umkm_advice(
             f"(baru {_fmt_int(bpom_cnt)} ulasan menyebut BPOM). Perkuat informasi status Halal BPJPH/MUI, keamanan komposisi, "
             f"dan kenyamanan ibadah pada kemasan serta deskripsi toko agar nilai kosmetik halal lebih dikenal pembeli."
         )
+
+    if not trust["analyzed_reviews"]:
+        summary = low_advice = high_advice = f"Tingkat kepercayaan dari {_fmt_int(total)} ulasan pada {prod} belum dianalisis sistem."
+        return {"summary": summary, "halal_branding_advice": halal_advice, "low_trust_mitigation": low_advice, "high_trust_branding": high_advice}
 
     if lo_cnt > 0:
         asp_note = f", dengan catatan keluhan lintas ulasan terbanyak pada aspek {top_lo_aspects}" if top_lo_aspects else ""

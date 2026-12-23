@@ -4,64 +4,36 @@ Keeps API handlers thin and strictly enforces zero cross-brand leakage and <= 25
 """
 
 import os
-import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set
 import pandas as pd
-from backend.services.communication_aspects import build_review_aspect_tags
-from backend.services.review_presenter import extract_skin_type_only, mask_reviewer_name, present_review_xai
-from backend.services.xai_explainer import STOPWORDS, get_or_compute_shap, load_shap_cache, text_md5
-
-
-POSITIVE_ONLY_STEMS = {"halal", "bpom", "mui", "bpjph", "aman", "terjamin", "bagus", "suka", "nyaman", "lembut", "halus", "cerah", "lembab", "melembabkan", "bersih", "awet", "ringan", "murah", "terjangkau", "enak", "kilap"}
-NEG_ONLY_STEMS = {"iritasi", "perih", "panas", "bruntusan", "beruntusan", "jerawat", "jerawatan", "breakout", "kering", "ketarik", "mengelupas", "kusam", "lengket", "gatal", "merah", "bahaya", "merkuri", "rusak"}
-
-
-def extract_cached_product_words(texts: List[str], cache: Dict[str, Any], top_k: int = 4) -> Tuple[List[str], List[str]]:
-    """Extracts coherent positive and complaint attribution words for a product from in-memory SHAP cache."""
-    hi_sum, lo_sum = {}, {}
-    for raw_t in texts:
-        rec = cache.get(text_md5(raw_t))
-        if not rec:
-            continue
-        pred = rec.get("predicted_trust", "")
-        for att in rec.get("attributions", []):
-            tok = re.sub(r"[^a-zA-Z]", "", str(att.get("token", "")).lower())
-            if len(tok) < 3 or tok in STOPWORDS:
-                continue
-            sc = abs(float(att.get("score", 0.0)))
-            if att.get("impact") == "High Trust" and pred != "Low Trust" and tok not in NEG_ONLY_STEMS:
-                hi_sum[tok] = hi_sum.get(tok, 0.0) + sc
-            elif att.get("impact") == "Low Trust" and pred != "High Trust":
-                if tok == "cocok":
-                    lo_sum["kurang cocok"] = lo_sum.get("kurang cocok", 0.0) + sc
-                elif tok not in POSITIVE_ONLY_STEMS:
-                    lo_sum[tok] = lo_sum.get(tok, 0.0) + sc
-    return (
-        [w for w, _ in sorted(hi_sum.items(), key=lambda x: -x[1])[:top_k]],
-        [w for w, _ in sorted(lo_sum.items(), key=lambda x: -x[1])[:top_k]],
-    )
-
+from backend.services.aspect_summary import build_review_aspect_tags
+from backend.services.review_presenter import extract_skin_type_only, mask_reviewer_name, predicted_level, present_review_xai
+from backend.services.trust_summary import TRUST_LEVELS, dominant_trust, format_pct, reason_vocabulary, summarize_trust
+from backend.services.xai_explainer import aggregate_shap_drivers, get_or_compute_shap, load_shap_cache, text_md5
 
 def build_plain_trust_explanation(
-    hi_cnt: int, mod_cnt: int, lo_cnt: int, hi_pct: float, mod_pct: float, lo_pct: float,
-    halal_cnt: int, bpom_cnt: int, hazard_cnt: int, hi_words: List[str], lo_words: List[str],
-) -> Tuple[str, str]:
-    """Synthesizes dominant trust label and non-technical UMKM explanation for a single product."""
-    dom = "High Trust" if (hi_cnt >= mod_cnt and hi_cnt >= lo_cnt) else ("Moderate Trust" if mod_cnt >= lo_cnt else "Low Trust")
+    counts: Dict[str, int], halal_cnt: int, bpom_cnt: int, hazard_cnt: int, hi_words: List[str], lo_words: List[str],
+) -> str:
+    """Explains the dominant predicted trust level of one product in plain Indonesian."""
+    dom, total = dominant_trust(counts), sum(counts.values())
+    if dom is None:
+        return "Ulasan produk ini belum dianalisis sistem."
+    hi_pct, mod_pct, lo_pct = (format_pct(counts[level] / total * 100) for level in TRUST_LEVELS)
     claims = ([f"{halal_cnt} ulasan membahas kehalalan"] if halal_cnt > 0 else []) + ([f"{bpom_cnt} ulasan menyebut BPOM"] if bpom_cnt > 0 else [])
     claim_note = f" ({', '.join(claims)})" if claims else ""
 
     if dom == "High Trust":
-        reason = f"pembeli banyak memuji aspek {', '.join(hi_words)}" if hi_words else "pengalaman pemakaian positif dari ulasan pembeli"
-        caveat = f" Catatan keluhan kecil ({lo_pct}%): {', '.join(lo_words[:3])}." if (lo_pct >= 5.0 and lo_words) else ""
-        return dom, f"Mayoritas pembeli menaruh kepercayaan tinggi ({hi_pct}%) karena {reason}{claim_note}.{caveat}"
+        subject = "Mayoritas pembeli" if counts[dom] * 2 > total else "Kelompok pembeli terbesar"
+        reason = f"karena memuji {', '.join(hi_words)}" if hi_words else "dari pengalaman pemakaian yang positif"
+        caveat = f" Catatan keluhan ({lo_pct}): {', '.join(lo_words[:3])}." if (counts["Low Trust"] * 20 >= total and lo_words) else ""
+        return f"{subject} menaruh kepercayaan tinggi ({hi_pct}) {reason}{claim_note}.{caveat}"
     if dom == "Moderate Trust":
         pos = f", menyukai {', '.join(hi_words[:3])}" if hi_words else ""
-        neg = f", namun sebagian mengeluhkan {', '.join(lo_words[:3])} ({lo_pct}% Low Trust)" if lo_words else f", dengan {lo_pct}% ulasan bernada keluhan"
-        return dom, f"Penilaian terbagi pada Moderate Trust ({mod_pct}%) dan High Trust ({hi_pct}%){pos}{neg}{claim_note}."
+        neg = f", namun sebagian mengeluhkan {', '.join(lo_words[:3])} ({lo_pct} Low Trust)" if lo_words else f", dengan {lo_pct} ulasan bernada keluhan"
+        return f"Penilaian terbagi pada Moderate Trust ({mod_pct}) dan High Trust ({hi_pct}){pos}{neg}{claim_note}."
     neg = f"terkait {', '.join(lo_words[:3])}" if lo_words else "terkait ketidakcocokan efek pemakaian"
     haz = f", termasuk {hazard_cnt} ulasan menanyakan keamanan bahan" if hazard_cnt > 0 else ""
-    return dom, f"Perlu perhatian pelaku usaha: {lo_pct}% ulasan bernada keluhan/ragu {neg}{haz}{claim_note}."
+    return f"Perlu perhatian pelaku usaha: {lo_pct} ulasan bernada keluhan atau ragu {neg}{haz}{claim_note}."
 
 
 def query_brands_directory(
@@ -105,6 +77,7 @@ def query_products_list(
     sub: pd.DataFrame, brand_all_df: pd.DataFrame, shap_cache_file: str,
     resolve_photo_fn: Callable[[str, str], Optional[str]],
     halal_only: bool = False, low_trust_only: bool = False, sort: str = "reviews", page: int = 1, limit: int = 12,
+    vocabulary: Optional[Set[str]] = None,
 ) -> Dict[str, Any]:
     """Aggregates per-product trust distributions and plain-language explanations for Level 2 Brand view."""
     brand_cats = sorted([str(c) for c in brand_all_df["kategori_produk"].dropna().unique()], key=str.lower) if not brand_all_df.empty else []
@@ -112,10 +85,11 @@ def query_products_list(
     if sub.empty:
         return {"status": "success", "total_products": 0, "page": page, "total_pages": 0, "brand_total_products": b_prod_total, "brand_total_reviews": b_rev_total, "brand_categories": brand_cats, "products": []}
 
-    tmp = sub[["merek_umkm", "nama_produk", "kategori_produk", "rating_bintang", "label_trust", "ada_kalimat_halal", "ada_kalimat_bpom", "isu_keamanan"]].copy()
-    tmp["is_hi"] = (tmp["label_trust"] == "High Trust").astype(int)
-    tmp["is_mod"] = (tmp["label_trust"] == "Moderate Trust").astype(int)
-    tmp["is_lo"] = (tmp["label_trust"] == "Low Trust").astype(int)
+    sub = sub if "pred_trust_level" in sub.columns else sub.assign(pred_trust_level=None)
+    tmp = sub[["merek_umkm", "nama_produk", "kategori_produk", "rating_bintang", "pred_trust_level", "ada_kalimat_halal", "ada_kalimat_bpom", "isu_keamanan"]].copy()
+    tmp["is_hi"] = (tmp["pred_trust_level"] == "High Trust").astype(int)
+    tmp["is_mod"] = (tmp["pred_trust_level"] == "Moderate Trust").astype(int)
+    tmp["is_lo"] = (tmp["pred_trust_level"] == "Low Trust").astype(int)
     tmp["is_halal"] = tmp["ada_kalimat_halal"].fillna(False).astype(int)
     tmp["is_bpom"] = tmp["ada_kalimat_bpom"].fillna(False).astype(int)
     tmp["is_haz"] = tmp["isu_keamanan"].fillna(False).astype(int)
@@ -132,21 +106,19 @@ def query_products_list(
     sort_col = "hi_pct" if sort == "high_trust" else ("lo_pct" if sort == "low_trust" else "review_count")
     agg = agg.sort_values([sort_col, "review_count"], ascending=[False, False]).reset_index(drop=True)
 
-    total_p, cache = len(agg), load_shap_cache(shap_cache_file)
+    total_p = len(agg)
     items: List[Dict[str, Any]] = []
     for r in agg.iloc[(page - 1) * limit: page * limit].to_dict("records"):
-        b_name, p_name, cnt = str(r["merek_umkm"]), str(r["nama_produk"]), int(r["review_count"])
-        hi, mod, lo = int(r["hi"]), int(r["mod"]), int(r["lo"])
-        hi_p, mod_p, lo_p = round(hi / cnt * 100, 1), round(mod / cnt * 100, 1), round(lo / cnt * 100, 1)
-        p_texts = sub[(sub["merek_umkm"] == b_name) & (sub["nama_produk"] == p_name)]["teks_ulasan_mentah"].dropna().astype(str).tolist()[:400]
-        hi_w, lo_w = extract_cached_product_words(p_texts, cache)
-        dom, expl = build_plain_trust_explanation(hi, mod, lo, hi_p, mod_p, lo_p, int(r["halal_cnt"]), int(r["bpom_cnt"]), int(r["haz_cnt"]), hi_w, lo_w)
+        b_name, p_name = str(r["merek_umkm"]), str(r["nama_produk"])
+        rows = sub[(sub["merek_umkm"] == b_name) & (sub["nama_produk"] == p_name)]
+        trust = summarize_trust(rows)
+        words = aggregate_shap_drivers(rows["teks_ulasan_mentah"].dropna().astype(str).tolist(), cache_path=shap_cache_file, top_k=4, vocabulary=reason_vocabulary(vocabulary, b_name, p_name))
+        hi_w, lo_w = [w["word"] for w in words["high_drivers"]], [w["word"] for w in words["low_triggers"]]
         items.append({
             "brand_name": b_name, "product_name": p_name, "category_name": str(r["category_name"]),
-            "review_count": cnt, "avg_rating": round(float(r["avg_rating"] or 5.0), 2),
-            "trust_counts": {"High Trust": hi, "Moderate Trust": mod, "Low Trust": lo},
-            "high_trust_pct": hi_p, "moderate_trust_pct": mod_p, "low_trust_pct": lo_p,
-            "dominant_trust": dom, "trust_explanation": expl,
+            "review_count": int(r["review_count"]), "avg_rating": round(float(r["avg_rating"] or 5.0), 2), **trust,
+            "trust_explanation": build_plain_trust_explanation(trust["trust_counts"], int(r["halal_cnt"]), int(r["bpom_cnt"]), int(r["haz_cnt"]), hi_w, lo_w),
+            "reason_words": hi_w + lo_w,
             "halal_sentence_count": int(r["halal_cnt"]), "bpom_sentence_count": int(r["bpom_cnt"]),
             "photo": resolve_photo_fn(b_name, p_name),
         })
@@ -178,7 +150,7 @@ def query_brand_sample_reviews(df: pd.DataFrame, brand: str, model_dir: str, sha
         shap_rec = cache.get(text_md5(raw_t))
         if shap_rec is None and idx == 0 and os.path.exists(model_dir):
             shap_rec = get_or_compute_shap(raw_t, model_dir=model_dir, cache_path=shap_cache_file, compute_if_missing=True)
-        t_lbl = str(shap_rec["predicted_trust"]) if shap_rec else str(row.get("label_trust") or "High Trust")
+        t_lbl = predicted_level(row, shap_rec)
         xai_pres = present_review_xai(raw_t, t_lbl, shap_rec)
         skin_clean = extract_skin_type_only(str(row.get("kondisi_kulit_usia") or ""))
         out.append({

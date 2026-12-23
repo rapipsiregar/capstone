@@ -27,3 +27,20 @@
   .product-title h1 { font-size: var(--fs-4); }
   .product-verdict { grid-column: 1 / -1; }
 }
+
+/* Deciding words of sentiment and aspects, opened on request inside a review card. */
+.word-details { margin-top: 0.35rem; font-size: var(--fs-2); }
+.word-details summary { display: list-item; width: fit-content; min-height: 44px; padding: 0.7rem 0.5rem 0.7rem 0; color: var(--primary); font-weight: 500; cursor: pointer; }
+.word-details summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.word-table { width: 100%; max-width: 760px; border-collapse: collapse; }
+.word-table th, .word-table td { padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; line-height: 1.8; }
+.word-table thead th { color: var(--muted); font-weight: 500; }
+.word-table tbody th { font-weight: 600; }
+.word-table + .muted { margin-top: 0.5rem; }
+@media (max-width: 580px) {
+  .word-table, .word-table tbody, .word-table tr, .word-table tbody th, .word-table td { display: block; }
+  .word-table thead { display: none; }
+  .word-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
+  .word-table tbody th, .word-table td { padding: 0.1rem 0; border-bottom: 0; }
+  .word-table td::before { content: attr(data-label) ": "; color: var(--muted); }
+}

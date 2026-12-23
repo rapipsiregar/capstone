@@ -11,8 +11,9 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.test_indobert_model import _create_tiny_local_bert
+from tests.test_indobert_model import _create_tiny_local_bert, use_tiny_models
 from backend.main import app
+from backend.services.catalog_inference import PREDICTION_COLUMNS
 from backend.services.indobert_model import reset_model_cache
 from backend.services.xai_explainer import reset_explainer_cache
 import backend.api.routes as routes_module
@@ -38,7 +39,7 @@ def isolated_api_env(tmp_path, monkeypatch):
             "kondisi_kulit_usia": "Normal", "rating_bintang": 5, "status_rekomendasi": "recommends",
             "teks_ulasan_mentah": "Warnanya bagus dan produknya sudah halal MUI jadi tenang dipakai sholat.",
             "teks_ulasan_bersih": "warnanya bagus dan produknya sudah halal mui jadi tenang dipakai sholat",
-            "label_trust": "High Trust", "confidence_trust": 0.94,
+            "pred_trust_level": "High Trust", "conf_trust": 0.94,
             "ada_kalimat_halal": True, "polaritas_halal": "affirmation",
             "kalimat_halal": "Warnanya bagus dan produknya sudah halal MUI jadi tenang dipakai sholat.",
             "ada_kalimat_bpom": False, "isu_keamanan": False, "waktu_timestamp": 1700000001,
@@ -49,7 +50,7 @@ def isolated_api_env(tmp_path, monkeypatch):
             "kondisi_kulit_usia": "Oily", "rating_bintang": 2, "status_rekomendasi": "does not recommend",
             "teks_ulasan_mentah": "Bikin kulit panas mengelupas dan ragu apakah benar bebas merkuri.",
             "teks_ulasan_bersih": "bikin kulit panas mengelupas dan ragu apakah benar bebas merkuri",
-            "label_trust": "Low Trust", "confidence_trust": 0.89,
+            "pred_trust_level": "Low Trust", "conf_trust": 0.89,
             "ada_kalimat_halal": False, "polaritas_halal": "",
             "kalimat_halal": "", "ada_kalimat_bpom": False, "isu_keamanan": True, "waktu_timestamp": 1700000002,
         },
@@ -68,6 +69,7 @@ def isolated_api_env(tmp_path, monkeypatch):
     monkeypatch.setattr(routes_module, "SHAP_CACHE_FILE", str(shap_json))
     monkeypatch.setattr(routes_module, "EVAL_METRICS_PATH", str(eval_json))
     monkeypatch.setattr(routes_module, "MODEL_DIR_PATH", str(tiny_model))
+    use_tiny_models(tmp_path, monkeypatch)
     reset_model_cache()
     reset_explainer_cache()
     routes_module.reload_catalog_cache()
@@ -125,6 +127,7 @@ def test_product_detail_and_add_new_product_via_post(isolated_api_env):
     saved_df = pd.read_csv(routes_module.CATALOG_CSV_PATH, keep_default_na=False)
     safi_rows = saved_df[saved_df["merek_umkm"] == "Safi"].reset_index(drop=True)
     assert "aspek_positif" in safi_rows.columns and "aspek_keluhan" in safi_rows.columns
+    assert set(PREDICTION_COLUMNS) <= set(safi_rows.columns) and (safi_rows[["pred_sentiment", "conf_aspect", "pred_trust_level"]] != "").all().all()
     assert "Sertifikasi Halal" in safi_rows.loc[0, "aspek_positif"]
     assert "Keamanan" in safi_rows.loc[1, "aspek_keluhan"] or "Kualitas" in safi_rows.loc[1, "aspek_keluhan"]
 
@@ -215,7 +218,6 @@ def test_live_data_used_endpoints_serve_strictly_five_selected_umkm_brands() -> 
 
 def test_product_detail_service_keeps_routes_module_thin() -> None:
     """Verifies product detail & POST review logic lives in product_detail_service.py with thin routes.py."""
-    import pathlib
     from backend.services.product_detail_service import append_new_product_reviews, build_product_detail_response
 
     assert callable(build_product_detail_response) and callable(append_new_product_reviews)

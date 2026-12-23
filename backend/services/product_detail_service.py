@@ -10,24 +10,17 @@ from typing import Any, Callable, Dict, List, Optional
 from fastapi import HTTPException
 import pandas as pd
 
-from backend.services.communication_aspects import (
-    build_review_aspect_tags,
-    extract_review_communication_aspects,
-    summarize_product_dimensions,
-)
+from backend.services.aspect_summary import build_review_aspect_tags, summarize_product_dimensions
+from backend.services.catalog_inference import predict_review_columns
+from backend.services.communication_aspects import extract_review_communication_aspects
 from backend.services.halal_detector import analyze_halal_and_safety_sentences
-from backend.services.indobert_model import predict_trust_batch
-from backend.services.preprocessor import normalize_text_key
+from backend.services.preprocessor import normalize_text_key, preprocess_text_advanced
 from backend.services.sentiment_annotator import assign_text_sentiment_label
+from backend.services.trust_annotator import assign_text_trust_label
+from backend.services.trust_summary import TRUST_LEVELS, familiar_words, reason_vocabulary, summarize_trust
 from backend.services.umkm_advisor import generate_product_umkm_advice
-from backend.services.review_presenter import extract_skin_type_only, mask_reviewer_name, present_review_xai
-from backend.services.xai_explainer import aggregate_shap_drivers, get_or_compute_shap
-
-
-def count_trust_labels(df_sub: pd.DataFrame) -> Dict[str, int]:
-    """Counts 3-class trust labels in a DataFrame slice."""
-    vc = df_sub["label_trust"].value_counts().to_dict() if "label_trust" in df_sub.columns else {}
-    return {k: int(vc.get(k, 0)) for k in ("High Trust", "Moderate Trust", "Low Trust")}
+from backend.services.review_presenter import extract_skin_type_only, mask_reviewer_name, predicted_confidence, predicted_level, present_review_xai
+from backend.services.xai_explainer import aggregate_shap_drivers, get_or_compute_shap, text_md5
 
 
 def build_product_detail_response(
@@ -52,12 +45,12 @@ def build_product_detail_response(
     if sub.empty:
         raise HTTPException(status_code=404, detail="Produk tidak ditemukan di katalog.")
 
-    total_all, tc = len(sub), count_trust_labels(sub)
+    total_all = len(sub)
     b_str, p_str, c_str = str(sub["merek_umkm"].iloc[0]), str(sub["nama_produk"].iloc[0]), str(sub["kategori_produk"].iloc[0])
-    drivers = aggregate_shap_drivers(sub["teks_ulasan_mentah"].dropna().astype(str).tolist(), cache_path=shap_cache_file)
+    drivers = aggregate_shap_drivers(sub["teks_ulasan_mentah"].dropna().astype(str).tolist(), cache_path=shap_cache_file, vocabulary=reason_vocabulary(familiar_words(df), b_str, p_str))
     trust_dimensions = summarize_product_dimensions(sub)
     halal_rows = sub[sub["ada_kalimat_halal"].fillna(False).astype(bool)]
-    view_df = sub[sub["label_trust"] == trust_filter] if trust_filter in ("High Trust", "Moderate Trust", "Low Trust") else sub
+    view_df = sub[sub.get("pred_trust_level", pd.Series("", index=sub.index)) == trust_filter] if trust_filter in TRUST_LEVELS else sub
     if halal_only:
         view_df = view_df[view_df["ada_kalimat_halal"].fillna(False).astype(bool)]
     if claim_only:
@@ -68,17 +61,18 @@ def build_product_detail_response(
     for row in view_df.iloc[(page - 1) * limit: page * limit].to_dict("records"):
         raw_t = str(row.get("teks_ulasan_mentah") or "")
         shap_rec = get_or_compute_shap(raw_t, model_dir=model_dir, cache_path=shap_cache_file, compute_if_missing=can_compute)
-        t_lbl = str(shap_rec["predicted_trust"]) if shap_rec else str(row.get("label_trust") or "High Trust")
+        t_lbl = predicted_level(row, shap_rec)
         xai_pres = present_review_xai(raw_t, t_lbl, shap_rec)
         skin_clean = extract_skin_type_only(str(row.get("kondisi_kulit_usia") or ""))
         reviews_out.append({
+            "review_id": text_md5(raw_t),
             "author": mask_reviewer_name(str(row.get("penulis_ulasan") or "")),
             "skin_type": skin_clean,
             "skin_profile": skin_clean,
             "rating": int(float(row.get("rating_bintang") or 5)),
             "source_platform": str(row.get("sumber_api") or "Female Daily"),
             "trust_label": t_lbl,
-            "confidence": round(float(shap_rec["confidence"]) if shap_rec else float(row.get("confidence_trust") or 0.85), 4),
+            "confidence": predicted_confidence(row, shap_rec),
             "has_halal_sentence": bool(row.get("ada_kalimat_halal")),
             "halal_polarity": str(row.get("polaritas_halal") or ""),
             "has_bpom_sentence": bool(row.get("ada_kalimat_bpom")),
@@ -95,10 +89,8 @@ def build_product_detail_response(
         "status": "success",
         "product_info": {
             "brand_name": b_str, "product_name": p_str, "category_name": c_str, "total_reviews": total_all,
-            "avg_rating": round(float(sub["rating_bintang"].mean() or 5.0), 2), "trust_counts": tc,
-            "high_trust_pct": round(tc["High Trust"] / total_all * 100, 1),
-            "moderate_trust_pct": round(tc["Moderate Trust"] / total_all * 100, 1),
-            "low_trust_pct": round(tc["Low Trust"] / total_all * 100, 1),
+            "avg_rating": round(float(sub["rating_bintang"].mean() or 5.0), 2),
+            **summarize_trust(sub),
             "halal_sentence_count": int(len(halal_rows)),
             "halal_affirmation_count": int((halal_rows["polaritas_halal"] == "affirmation").sum()) if not halal_rows.empty else 0,
             "halal_doubt_count": int((halal_rows["polaritas_halal"] == "doubt").sum()) if not halal_rows.empty else 0,
@@ -125,13 +117,13 @@ def append_new_product_reviews(
     raw_csv_path: str,
     reload_cache_fn: Callable[[], pd.DataFrame],
 ) -> Dict[str, Any]:
-    """Appends authentic user-submitted product reviews, runs IndoBERT + PartitionSHAP, and updates CSVs."""
+    """Appends authentic user-submitted product reviews, runs the three models + PartitionSHAP, and updates CSVs."""
     existing_keys = {normalize_text_key(t) for t in df["teks_ulasan_mentah"].dropna().astype(str)} if not df.empty else set()
     kept = [r for r in payload.reviews if normalize_text_key(r.text) not in existing_keys]
     if not kept:
         raise HTTPException(status_code=400, detail="Seluruh ulasan sudah ada di dalam katalog.")
 
-    preds = predict_trust_batch([r.text.strip() for r in kept], model_dir=model_dir)
+    preds = predict_review_columns([r.text.strip() for r in kept], trust_model_dir=model_dir).to_dict("records")
     now_ts, new_cat, new_raw = int(time.time()), [], []
     for inp, pr in zip(kept, preds):
         raw_t = inp.text.strip()
@@ -148,8 +140,8 @@ def append_new_product_reviews(
         }
         new_raw.append(base)
         new_cat.append({
-            **base, "teks_ulasan_bersih": pr["clean_text"], "label_trust": pr["label"],
-            "label_sentimen": assign_text_sentiment_label(raw_t, asp=asp), "confidence_trust": pr["confidence"],
+            **base, "teks_ulasan_bersih": preprocess_text_advanced(raw_t), "label_trust": assign_text_trust_label(raw_t, reg=reg),
+            "label_sentimen": assign_text_sentiment_label(raw_t, asp=asp), **pr,
             "ada_kalimat_halal": reg["has_halal_sentence"], "polaritas_halal": reg["halal_polarity"] or "",
             "kalimat_halal": " | ".join(reg["halal_sentences"]), "ada_kalimat_bpom": reg["has_bpom_sentence"],
             "isu_keamanan": reg["has_hazard_doubt"],

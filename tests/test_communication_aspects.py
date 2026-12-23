@@ -10,12 +10,11 @@ import pytest
 from backend.services.communication_aspects import (
     ALL_COMMUNICATION_ASPECTS,
     ASPECT_TO_DIMENSION,
-    DIMENSION_SPECS,
-    build_review_aspect_tags,
     extract_review_communication_aspects,
     split_contrast_clauses,
-    summarize_product_dimensions,
 )
+from backend.services.aspect_lexicon import DIMENSION_SPECS
+from backend.services.aspect_summary import build_review_aspect_tags, summarize_product_dimensions
 from backend.services.halal_detector import analyze_halal_and_safety_sentences
 
 

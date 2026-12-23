@@ -16,13 +16,12 @@ from pydantic import BaseModel, Field
 from backend import config
 from backend.services.catalog_queries import query_brand_sample_reviews, query_brands_directory, query_products_list
 from backend.services.indobert_model import DEFAULT_MODEL_DIR
-from backend.services.product_detail_service import (
-    append_new_product_reviews,
-    build_product_detail_response,
-    count_trust_labels,
-)
+from backend.services.product_detail_service import append_new_product_reviews, build_product_detail_response
+from backend.services.trust_summary import familiar_words, summarize_trust
+from backend.services.dataset_builder import CATALOG_COLUMNS
 from backend.services.umkm_advisor import generate_product_umkm_advice
 from backend.services.xai_explainer import SHAP_CACHE_PATH, aggregate_shap_drivers
+from backend.services.xai_targets import explain_catalog_review
 
 router = APIRouter(prefix="/api/v1", tags=["CHARM API"])
 CATALOG_CSV_PATH, RAW_CSV_PATH = config.CATALOG_CSV_PATH, config.RAW_CSV_PATH
@@ -61,13 +60,7 @@ def get_catalog_df() -> pd.DataFrame:
 def reload_catalog_cache() -> pd.DataFrame:
     """Reloads processed catalog reviews CSV into memory."""
     global _CATALOG_DF
-    cols = [
-        "sumber_api", "merek_umkm", "kategori_produk", "nama_produk", "penulis_ulasan", "kondisi_kulit_usia",
-        "rating_bintang", "status_rekomendasi", "teks_ulasan_mentah", "teks_ulasan_bersih", "label_trust",
-        "confidence_trust", "ada_kalimat_halal", "polaritas_halal", "kalimat_halal", "ada_kalimat_bpom",
-        "isu_keamanan", "aspek_positif", "aspek_keluhan", "waktu_timestamp",
-    ]
-    _CATALOG_DF = pd.read_csv(CATALOG_CSV_PATH) if os.path.exists(CATALOG_CSV_PATH) else pd.DataFrame(columns=cols)
+    _CATALOG_DF = pd.read_csv(CATALOG_CSV_PATH) if os.path.exists(CATALOG_CSV_PATH) else pd.DataFrame(columns=CATALOG_COLUMNS)
     return _CATALOG_DF
 
 
@@ -110,18 +103,15 @@ def get_overview(brand: Optional[str] = Query(None), category: Optional[str] = Q
     """Returns scoped summary analytics for a given brand/category filter."""
     full_df = get_catalog_df()
     sub = _apply_scope(full_df, brand, category, halal_only)
-    total, counts = int(len(sub)), count_trust_labels(sub)
-    drivers = aggregate_shap_drivers(sub["teks_ulasan_mentah"].dropna().astype(str).tolist()[:2000] if total else [], cache_path=SHAP_CACHE_FILE)
+    total = int(len(sub))
+    drivers = aggregate_shap_drivers(sub["teks_ulasan_mentah"].dropna().astype(str).tolist()[:2000] if total else [], cache_path=SHAP_CACHE_FILE, vocabulary=familiar_words(full_df))
     halal_sub = sub[sub["ada_kalimat_halal"].fillna(False).astype(bool)] if total and "ada_kalimat_halal" in sub.columns else pd.DataFrame()
     return {
         "status": "success", "total_reviews": total,
         "total_brands": int(sub["merek_umkm"].nunique()) if total else 0,
         "total_products": int(sub["nama_produk"].nunique()) if total else 0,
         "total_categories": int(sub["kategori_produk"].nunique()) if total else 0,
-        "trust_counts": counts,
-        "high_trust_pct": round(counts["High Trust"] / total * 100, 1) if total else 0.0,
-        "moderate_trust_pct": round(counts["Moderate Trust"] / total * 100, 1) if total else 0.0,
-        "low_trust_pct": round(counts["Low Trust"] / total * 100, 1) if total else 0.0,
+        **summarize_trust(sub),
         "halal_stats": {
             "halal_review_count": int(len(halal_sub)),
             "halal_affirmation_count": int((halal_sub["polaritas_halal"] == "affirmation").sum()) if not halal_sub.empty else 0,
@@ -147,7 +137,7 @@ def list_products(
     if search and search.strip():
         q = search.strip().lower()
         sub = sub[sub["nama_produk"].astype(str).str.lower().str.contains(q, na=False, regex=False) | sub["merek_umkm"].astype(str).str.lower().str.contains(q, na=False, regex=False) | sub["kategori_produk"].astype(str).str.lower().str.contains(q, na=False, regex=False)]
-    return query_products_list(sub, brand_df, SHAP_CACHE_FILE, resolve_photo, halal_only=halal_only, low_trust_only=low_trust_only, sort=sort, page=page, limit=limit)
+    return query_products_list(sub, brand_df, SHAP_CACHE_FILE, resolve_photo, halal_only=halal_only, low_trust_only=low_trust_only, sort=sort, page=page, limit=limit, vocabulary=familiar_words(full_df))
 
 
 @router.get("/product-detail")
@@ -161,6 +151,12 @@ def get_product_detail(
         claim_only=claim_only, page=page, limit=limit, model_dir=MODEL_DIR_PATH, shap_cache_file=SHAP_CACHE_FILE,
         resolve_photo_fn=resolve_photo,
     )
+
+
+@router.get("/review-words")
+def get_review_words(review_id: str = Query(..., min_length=32, max_length=32)) -> Dict[str, Any]:
+    """Level 3 review card endpoint: deciding words of the predicted sentiment and of each detected aspect."""
+    return explain_catalog_review(get_catalog_df(), review_id)
 
 
 @router.post("/products")

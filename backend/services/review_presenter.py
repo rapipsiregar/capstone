@@ -7,6 +7,8 @@ import html
 import re
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
+import pandas as pd
+
 from backend.services.aspect_lexicon import ACNE_EFFICACY_RE
 from backend.services.communication_aspects import split_contrast_clauses
 from backend.services.halal_detector import analyze_halal_and_safety_sentences, split_review_sentences
@@ -153,7 +155,19 @@ def _render_phrase_highlights_html(
     return " ".join(parts)
 
 
-def present_review_xai(raw_text: str, trust_label: str, shap_rec: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def predicted_level(row: Dict[str, Any], shap_rec: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Returns the stored trust prediction of a review, or None when the model has not read it yet."""
+    stored = row.get("pred_trust_level")
+    return stored if isinstance(stored, str) and stored else (shap_rec or {}).get("predicted_trust")
+
+
+def predicted_confidence(row: Dict[str, Any], shap_rec: Optional[Dict[str, Any]]) -> Optional[float]:
+    """Returns how sure the model is of the trust prediction, or None when there is no prediction."""
+    stored = pd.to_numeric(row.get("conf_trust"), errors="coerce")
+    return round(float(stored), 4) if pd.notna(stored) else (shap_rec or {}).get("confidence")
+
+
+def present_review_xai(raw_text: str, trust_label: Optional[str], shap_rec: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Produces polarity-consistent XAI phrases, highlighted HTML, and a coherent Indonesian XAI summary."""
     text_str = re.sub(r"\s+", " ", _EMOJI_STRIP_RE.sub(" ", str(raw_text or ""))).strip()
     halal_info = analyze_halal_and_safety_sentences(text_str)
@@ -218,7 +232,9 @@ def present_review_xai(raw_text: str, trust_label: str, shap_rec: Optional[Dict[
     hl_hi = hi_phrases if trust_label != "Low Trust" else []
     hl_lo = lo_phrases if (trust_label != "High Trust" or halal_info.get("halal_polarity") == "doubt") else []
 
-    if trust_label == "Low Trust":
+    if trust_label is None:
+        summary, hl_hi, hl_lo = "Ulasan ini belum dianalisis sistem.", [], []
+    elif trust_label == "Low Trust":
         summary = f"Kata kunci keluhan atau keraguan: {_fmt_quoted(lo_phrases[:4])}." if lo_phrases else "Alasan keluhan atau keraguan: ulasan menyampaikan ketidakcocokan efek pemakaian."
     elif trust_label == "Moderate Trust":
         if hi_phrases and lo_phrases:

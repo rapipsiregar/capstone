@@ -11,7 +11,9 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function fmt(n) { return Number(n || 0).toLocaleString('id-ID'); }
-function trustTagClass(lbl) { return lbl === 'High Trust' ? 'tag-hi' : (lbl === 'Low Trust' ? 'tag-lo' : 'tag-md'); }
+function fmtPct(val) { return val === null || val === undefined ? 'belum ada' : `${Number(val).toFixed(1).replace('.', ',')}%`; }
+function trustTagClass(lbl) { return { 'High Trust': 'tag-hi', 'Moderate Trust': 'tag-md', 'Low Trust': 'tag-lo' }[lbl] || ''; }
+function trustTag(lbl) { return `<span class="tag ${trustTagClass(lbl)}">${esc(lbl || 'Belum dianalisis')}</span>`; }
 function maskAuthor(name) {
   const s = String(name ?? '').trim();
   if (!s || /^(pembeli|anonim|nan|none)$/i.test(s)) return 'Pem****';
@@ -147,13 +149,13 @@ async function loadBrandView() {
             <h3>${esc(p.product_name)}</h3>
             <div class="prod-meta">${esc(p.category_name)} · ${fmt(p.review_count)} ulasan</div>
             <div class="trust-wrap">
-              <div class="trust-track"><div class="seg-hi" style="width:${p.high_trust_pct}%"></div><div class="seg-md" style="width:${p.moderate_trust_pct}%"></div><div class="seg-lo" style="width:${p.low_trust_pct}%"></div></div>
-              <div class="trust-nums"><span><strong>${p.high_trust_pct}%</strong> High</span><span>${p.moderate_trust_pct}% Moderate</span><span>${p.low_trust_pct}% Low</span></div>
+              <div class="trust-track"><div class="seg-hi" style="width:${p.high_trust_pct || 0}%"></div><div class="seg-md" style="width:${p.moderate_trust_pct || 0}%"></div><div class="seg-lo" style="width:${p.low_trust_pct || 0}%"></div></div>
+              <div class="trust-nums"><span><strong>${fmtPct(p.high_trust_pct)}</strong> High</span><span>${fmtPct(p.moderate_trust_pct)} Moderate</span><span>${fmtPct(p.low_trust_pct)} Low</span></div>
             </div>
           </div>
           <div class="prod-explain">
             <div class="tag-row">
-              <span class="tag ${trustTagClass(p.dominant_trust)}">Dominan: ${esc(p.dominant_trust)} (${fmt(domCnt)} ulasan)</span>
+              <span class="tag ${trustTagClass(p.dominant_trust)}">${p.dominant_trust ? `Dominan: ${esc(p.dominant_trust)} (${fmt(domCnt)} ulasan)` : 'Belum dianalisis'}</span>
               ${p.halal_sentence_count > 0 ? `<span class="tag">${fmt(p.halal_sentence_count)} ulasan Halal</span>` : ''}
               ${p.bpom_sentence_count > 0 ? `<span class="tag">${fmt(p.bpom_sentence_count)} ulasan BPOM</span>` : ''}
             </div>
@@ -171,7 +173,7 @@ async function loadBrandView() {
       return `<article class="review-card">
         <div class="review-meta">
           <span><strong>${esc(maskAuthor(r.author))}</strong>${skin ? ` · ${esc(skin)}` : ''} pada <a class="review-prod-link" href="${esc(pHref)}">${esc(r.product_name)}</a></span>
-          <div class="tag-row"><span class="tag ${trustTagClass(r.trust_label)}">${esc(r.trust_label)}</span>${renderAspectTags(r.aspect_tags)}</div>
+          <div class="tag-row">${trustTag(r.trust_label)}${renderAspectTags(r.aspect_tags)}</div>
         </div>
         <p class="review-text">${r.highlighted_html}</p>
       </article>`;
@@ -207,4 +209,4 @@ function initDialogAndForms() {
   });
 }
 
-window.CHARM = { API_BASE, homeState, brandState, esc, fmt, trustTagClass, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager, loadHomeBrands, loadBrandView, initDialogAndForms };
+window.CHARM = { API_BASE, homeState, brandState, esc, fmt, fmtPct, trustTagClass, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager, loadHomeBrands, loadBrandView, initDialogAndForms };
