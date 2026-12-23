@@ -37,3 +37,4 @@ SHAP_CACHE_PATH: str = os.environ.get("SHAP_CACHE_PATH", os.path.join("models", 
 SENTIMENT_SHAP_CACHE_PATH: str = os.path.join("models", "shap_cache_sentiment.json")
 ASPECT_SHAP_CACHE_PATH: str = os.path.join("models", "shap_cache_aspect.json")
 EVAL_METRICS_PATH: str = os.environ.get("EVAL_METRICS_PATH", os.path.join("models", "evaluation_metrics.json"))
+USABILITY_DIR: str = os.path.join("docs", "usabilitas")

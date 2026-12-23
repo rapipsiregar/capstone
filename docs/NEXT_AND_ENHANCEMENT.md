@@ -102,8 +102,9 @@ Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek CHARM, Capsto
 - [x] **Task 5.2: Uji perangkat RAM 8 GB tanpa GPU (setelah 4.1)**: jalankan dashboard dengan CUDA dimatikan, lalu ukur RAM puncak dan waktu respons halaman yang hasilnya sudah tersimpan.
   - *Kriteria selesai:* hasil pengukuran tersimpan di `../models/efficiency_benchmark.json`; RAM puncak proses dan waktu respons dilaporkan apa adanya, dengan keterangan bila diuji di laptop 15 GB, bukan perangkat 8 GB sungguhan.
   - *Bukti (2026-12-23):* diukur dengan CUDA dimatikan di laptop 16 GB terpasang (sekitar 15 GB terpakai sistem), **bukan perangkat 8 GB sungguhan**: RAM puncak server `664,9 MB` untuk halaman tersimpan dan `2.326,1 MB` setelah ketiga model dipakai; median respons beranda `0,027`, brand `0,132`, produk `0,039` detik. Halaman yang belum tersimpan butuh `18,9` detik. Hasil: `../models/efficiency_benchmark.json` (`tanpa_gpu`). Test: `../tests/test_low_ram_benchmark.py`. Log: `./log/2026-12-23-1240-5.2.md`.
-- [ ] **Task 5.3: Perangkat uji usabilitas ISO 9241-11 (setelah 4.3)**: siapkan skenario tugas, lembar catat waktu, dan kuesioner Likert 1 sampai 5 untuk minimal 5 pelaku UMKM kosmetik halal, beserta skrip penghitung hasil.
+- [x] **Task 5.3: Perangkat uji usabilitas ISO 9241-11 (setelah 4.3)**: siapkan skenario tugas, lembar catat waktu, dan kuesioner Likert 1 sampai 5 untuk minimal 5 pelaku UMKM kosmetik halal, beserta skrip penghitung hasil.
   - *Kriteria selesai:* perangkat siap cetak dan skrip menghitung penyelesaian tugas (target `>= 80%`), median waktu, serta rata-rata kepuasan (target `>= 4,0`). Lembar respons tetap kosong sampai diisi responden asli.
+  - *Bukti (2026-12-23):* perangkat 4 halaman A4 di `./usabilitas/perangkat-uji.html` dengan lembar isian yang masih kosong; `../scripts/score_usability.py` menghitung penyelesaian, median waktu, dan kepuasan, serta menolak memberi keputusan di bawah 5 responden. Pengujian ke pelaku UMKM belum dilakukan dan dikerjakan tim. Test: `../tests/test_usability_kit.py`. Log: `./log/2026-12-23-1245-5.3.md`.
 
 ---
 

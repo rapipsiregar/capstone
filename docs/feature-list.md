@@ -68,5 +68,9 @@ Menggunakan palet seimbang *Balanced Stone & Sage* (`./DESIGN.md`), skala 5 ukur
 - **Registri Bukti Halal, BPOM, & Skala Usaha (`./registri-halal-umkm.md`)**: nomor sertifikat halal kelima brand dari direktori BPJPH, nomor notifikasi empat brand dari situs resmi BPOM (Raiku Beauty belum ditemukan), dan skala usaha yang belum ditemukan untuk semua brand.
 - **Dokumentasi Wireframe & Laporan Urutan UMKM**: prototipe 3 halaman di `./wireframe/` dan laporan urutan lengkap 5 brand & 190 produk UMKM di `./Daftar_Urutan_Ulasan_Brand_dan_Produk_UMKM.pdf`.
 
-## 5. Pengujian (`../tests/`, `73` test pytest)
-- `test_preprocessor.py` (7), `test_halal_and_trust.py` (11), `test_communication_aspects.py` (8), `test_indobert_model.py` (2), `test_xai_and_advisor.py` (4), `test_review_presenter.py` (4), `test_api_main.py` (10), `test_api_routes.py` (6), `test_harvest_reviews.py` (6), `test_production_integrity.py` (12), `test_gold_set_and_benchmark.py` (3): mencakup TDD pipeline 5 brand UMKM di `../data/used/`, ekstraksi klausa kontras & agregasi 7 aspek ke 3 dimensi Tabel 3.1, penyamaran nama pengulas & ringkasan frasa XAI kontekstual, penyajian logo brand & foto *packshot* produk resmi, isolasi arsip `../data/archive/`, batas `<= 256 LOC`, kelengkapan docstring & type hint AST, akurasi & Macro-F1 `>= 85%`, kemurnian cache `PartitionSHAP`, pencuplikan *Gold Set* & *Cohen's kappa*, benchmark latensi `< 1,5` detik/ulasan, serta UI bebas em-dash dan bebas jargon teknis.
+## 5. Pengujian (`../tests/`, `281` test pytest)
+- **Data dan label:** praproses, deteksi Halal, aturan 7 aspek, rubrik sentimen dan kepercayaan, serta split bersama tanpa ulasan arsip di validasi dan uji.
+- **Model dan penjelasan:** latihan satu target, hasil ketiga model terhadap `test.csv`, atribusi dan cache per target, serta fidelitas dibanding kata acak.
+- **API dan angka dashboard:** setiap angka dicocokkan dengan kolom prediksi di katalog.
+- **Browser nyata (`test_ui_*.py`):** tata letak, saringan, status kosong, dan galat di lebar 1440, 768, dan 390.
+- **Perangkat Uji Usabilitas ISO 9241-11 (`./usabilitas/`, `../scripts/score_usability.py`)**: lembar siap cetak dan penghitung hasil. Isian masih kosong sampai diisi pelaku UMKM.

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perangkat Uji Usabilitas CHARM (ISO 9241-11)</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    body { font: 11pt/1.5 Inter, Arial, sans-serif; color: #111; max-width: 178mm; margin: 0 auto; padding: 8mm 4mm; }
+    h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 4mm; }
+    h2 { font-size: 13pt; margin: 8mm 0 3mm; }
+    table { width: 100%; border-collapse: collapse; margin: 3mm 0; }
+    th, td { border: 1px solid #555; padding: 2mm; text-align: left; vertical-align: top; }
+    th { background: #eee; }
+    .blank td { height: 9mm; }
+    .choice { width: 11mm; text-align: center; }
+    .line { display: inline-block; min-width: 60mm; border-bottom: 1px solid #555; }
+    tr { break-inside: avoid; }
+    .page { break-before: page; }
+  </style>
+</head>
+<body>
+  <h1>Perangkat Uji Usabilitas CHARM</h1>
+  <p>Mengikuti ISO 9241-11: efektivitas, efisiensi, dan kepuasan. Peserta: minimal 5 pelaku UMKM kosmetik halal. Satu sesi untuk satu peserta.</p>
+
+  <h2>1. Panduan pendamping</h2>
+  <ol>
+    <li>Buka halaman awal CHARM sebelum peserta duduk. Pakai perangkat yang sama untuk semua peserta.</li>
+    <li>Bacakan: "Yang diuji adalah aplikasinya, bukan Anda. Silakan berhenti kapan saja. Nama Anda tidak dicatat."</li>
+    <li>Bacakan satu tugas, mulai hitung waktu saat peserta mulai, dan hentikan saat peserta menyebut jawabannya.</li>
+    <li>Jangan memberi petunjuk. Tugas dicatat <b>tidak selesai</b> bila peserta menyerah, menjawab salah, dibantu, atau melewati 3 menit.</li>
+    <li>Setelah semua tugas, minta peserta mengisi kuesioner sendiri.</li>
+  </ol>
+
+  <h2>2. Skenario tugas</h2>
+  <p>Bayangkan Anda pemilik brand Envygreen dan ingin tahu pendapat pembeli.</p>
+  <table>
+    <thead><tr><th>Kode</th><th>Tugas yang dibacakan</th><th>Dianggap selesai bila</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td>Temukan brand Envygreen lalu buka halamannya.</td><td>Halaman Envygreen terbuka.</td></tr>
+      <tr><td>T2</td><td>Cari produk dengan nama "Comedo Mask", lalu buka halamannya.</td><td>Halaman produk Comedo Mask terbuka.</td></tr>
+      <tr><td>T3</td><td>Sebutkan tingkat kepercayaan pembeli yang paling dominan pada produk ini beserta persentasenya.</td><td>Tingkat dan angkanya sama dengan yang tampil di layar.</td></tr>
+      <tr><td>T4</td><td>Dari grafik tiga dimensi kepercayaan, sebutkan aspek yang paling banyak dikeluhkan.</td><td>Aspek yang disebut sesuai dengan grafik.</td></tr>
+      <tr><td>T5</td><td>Tampilkan hanya ulasan dengan kepercayaan rendah, lalu sebutkan satu kata yang menjadi alasannya.</td><td>Daftar tersaring ke Low Trust dan kata yang disebut memang disorot.</td></tr>
+      <tr><td>T6</td><td>Tampilkan hanya ulasan dari satu tahun pilihan Anda, lalu sebutkan jumlah ulasannya.</td><td>Periode terpasang dan jumlahnya sesuai layar.</td></tr>
+      <tr><td>T7</td><td>Sebutkan satu saran komunikasi yang diberikan aplikasi untuk produk ini.</td><td>Saran yang disebut ada di halaman produk.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="page">3. Lembar catat waktu</h2>
+  <p>Kode peserta: <span class="line"></span> Tanggal: <span class="line"></span></p>
+  <p>Perangkat dan browser: <span class="line"></span></p>
+  <table class="blank">
+    <thead><tr><th>Kode</th><th>Selesai (ya / tidak)</th><th>Waktu (detik)</th><th>Catatan kendala</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td></td><td></td><td></td></tr><tr><td>T2</td><td></td><td></td><td></td></tr>
+      <tr><td>T3</td><td></td><td></td><td></td></tr><tr><td>T4</td><td></td><td></td><td></td></tr>
+      <tr><td>T5</td><td></td><td></td><td></td></tr><tr><td>T6</td><td></td><td></td><td></td></tr>
+      <tr><td>T7</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="page">4. Kuesioner kepuasan</h2>
+  <p>Kode peserta: <span class="line"></span></p>
+  <p>Lingkari satu angka. 1 = sangat tidak setuju, 2 = tidak setuju, 3 = netral, 4 = setuju, 5 = sangat setuju.</p>
+  <table>
+    <thead><tr><th>Kode</th><th>Pernyataan</th><th class="choice" colspan="5">Jawaban</th></tr></thead>
+    <tbody>
+      <tr><td>P1</td><td>Saya mudah menemukan brand dan produk yang saya cari.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P2</td><td>Tingkat kepercayaan pembeli mudah saya pahami.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P3</td><td>Grafik tiga dimensi kepercayaan mudah saya baca.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P4</td><td>Kata yang disorot membantu saya memahami alasan penilaian ulasan.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P5</td><td>Informasi tentang pembahasan Halal dan BPOM jelas bagi saya.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P6</td><td>Saran komunikasi dapat saya terapkan pada usaha saya.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P7</td><td>Halaman terbuka cukup cepat.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+      <tr><td>P8</td><td>Secara keseluruhan saya puas memakai aplikasi ini.</td><td class="choice">1</td><td class="choice">2</td><td class="choice">3</td><td class="choice">4</td><td class="choice">5</td></tr>
+    </tbody>
+  </table>
+  <p>Hal yang paling membingungkan:</p>
+  <table class="blank"><tbody><tr><td></td></tr><tr><td></td></tr></tbody></table>
+
+  <h2 class="page">5. Menghitung hasil (untuk tim peneliti)</h2>
+  <ol>
+    <li>Salin isian kertas ke <b>lembar-waktu.csv</b> dan <b>kuesioner.csv</b> di folder ini. Biarkan baris peserta yang belum ada tetap kosong.</li>
+    <li>Dari folder utama proyek, jalankan <b>python scripts/score_usability.py</b>.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Ukuran</th><th>Cara hitung</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td>Efektivitas</td><td>Jumlah tugas selesai dibagi seluruh percobaan tugas</td><td>Minimal 80%</td></tr>
+      <tr><td>Efisiensi</td><td>Median waktu tugas yang selesai, dalam detik</td><td>Dilaporkan apa adanya</td></tr>
+      <tr><td>Kepuasan</td><td>Rata-rata seluruh jawaban kuesioner</td><td>Minimal 4,0 dari 5</td></tr>
+    </tbody>
+  </table>
+  <p>Skrip tidak memberi keputusan target bila peserta dengan data lengkap kurang dari 5 orang.</p>
+</body>
+</html>
