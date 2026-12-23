@@ -1,5 +1,5 @@
 """
-PartitionSHAP Cache Builder for the catalog reviews shown first on the dashboard (<= 256 LOC).
+PartitionSHAP Cache Builder of one model for the catalog reviews shown first on the dashboard (<= 256 LOC).
 Covers 100% of Halal, BPOM, and hazard reviews plus page-1, Low Trust, and High Trust reviews per product.
 """
 
@@ -16,8 +16,9 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from backend.config import CATALOG_CSV_PATH, SHAP_CACHE_PATH  # noqa: E402
 from backend.services.xai_explainer import (  # noqa: E402
-    explain_review_partition_shap, reset_explainer_cache, save_shap_cache, text_md5,
+    explain_review_partition_shap, save_shap_cache, text_md5,
 )
+from backend.services.xai_targets import explain_target, save_target_cache  # noqa: E402
 
 MAX_EVALS = 48
 
@@ -51,30 +52,45 @@ def select_priority_umkm_texts(df_cat: pd.DataFrame) -> List[str]:
     return ordered
 
 
-def _explain(raw_text: str) -> Dict[str, Any]:
-    """Explains one review inside a worker process."""
+def _explain_trust(raw_text: str) -> Dict[str, Any]:
+    """Explains one review with the trust model inside a worker process."""
     return explain_review_partition_shap(raw_text, max_evals=MAX_EVALS)
 
 
-def build_clean_umkm_shap_cache(
-    catalog_csv_path: str = CATALOG_CSV_PATH, cache_path: str = SHAP_CACHE_PATH, workers: int = 2,
-) -> Dict[str, int]:
-    """Computes PartitionSHAP attributions of the current trust model for the priority catalog reviews."""
-    reset_explainer_cache()
+def _explain_sentiment(raw_text: str) -> Dict[str, Any]:
+    """Explains one review with the sentiment model inside a worker process."""
+    return explain_target(raw_text, "sentiment", max_evals=MAX_EVALS)
+
+
+def _explain_aspect(raw_text: str) -> Dict[str, Any]:
+    """Explains one review with the aspect model inside a worker process."""
+    return explain_target(raw_text, "aspect", max_evals=MAX_EVALS)
+
+
+EXPLAINERS = {"trust": _explain_trust, "sentiment": _explain_sentiment, "aspect": _explain_aspect}
+
+
+def build_target_cache(target: str = "trust", catalog_csv_path: str = CATALOG_CSV_PATH, workers: int = 2) -> Dict[str, Any]:
+    """Explains the priority catalog reviews with one model and writes that model's own cache file."""
     df_cat = pd.read_csv(catalog_csv_path)
-    targets = select_priority_umkm_texts(df_cat)
-    print(f"Building clean PartitionSHAP cache for {len(targets)} priority UMKM reviews...", flush=True)
-    cache: Dict[str, Dict[str, Any]] = {}
+    texts = select_priority_umkm_texts(df_cat)
+    print(f"[{target}] menjelaskan {len(texts)} ulasan prioritas...", flush=True)
+    records: Dict[str, Dict[str, Any]] = {}
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for raw_t, record in zip(targets, pool.map(_explain, targets, chunksize=8)):
-            cache[text_md5(raw_t)] = record
-            if len(cache) % 150 == 0:
-                print(f"  Explained {len(cache)}/{len(targets)} reviews...", flush=True)
-    save_shap_cache(cache, cache_path=cache_path)
-    return {"cached_records": len(cache), "catalog_rows": len(df_cat)}
+        for raw_t, record in zip(texts, pool.map(EXPLAINERS[target], texts, chunksize=8)):
+            records[text_md5(raw_t)] = record
+            if len(records) % 300 == 0:
+                print(f"[{target}] {len(records)}/{len(texts)}", flush=True)
+    if target == "trust":
+        save_shap_cache(records, cache_path=SHAP_CACHE_PATH)
+    else:
+        save_target_cache(target, records)
+    return {"target": target, "cached_records": len(records), "catalog_rows": len(df_cat)}
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Bangun ulang cache PartitionSHAP model trust.")
+    parser = argparse.ArgumentParser(description="Bangun ulang cache PartitionSHAP satu model.")
+    parser.add_argument("--target", choices=tuple(EXPLAINERS), default="trust")
     parser.add_argument("--workers", type=int, default=2, help="jumlah proses; tiap proses memuat model sendiri")
-    print(json.dumps(build_clean_umkm_shap_cache(workers=parser.parse_args().workers)), flush=True)
+    args = parser.parse_args()
+    print(json.dumps(build_target_cache(args.target, workers=args.workers)), flush=True)

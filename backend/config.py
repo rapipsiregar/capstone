@@ -2,7 +2,8 @@
 Central data & model paths for CHARM (single source of truth, overridable via .env or environment).
 
 Pipeline: data/used/raw (mentah) -> data/used/processed (bersih + label) -> data/used/splits (train/val/test)
--> models/indobert_trust (model) -> models/shap_cache.json & models/evaluation_metrics.json (XAI & metrik).
+-> models/indobert_{sentiment,aspect,trust} (3 model single-task) -> models/shap_cache*.json (satu cache penjelasan per target)
+& models/evaluation_metrics.json (metrik per target).
 """
 
 import os
@@ -33,4 +34,6 @@ MODEL_DIR: str = os.environ.get("INDOBERT_TRUST_MODEL_PATH", os.path.join("model
 SENTIMENT_MODEL_DIR: str = os.environ.get("INDOBERT_SENTIMENT_MODEL_PATH", os.path.join("models", "indobert_sentiment"))
 ASPECT_MODEL_DIR: str = os.environ.get("INDOBERT_ASPECT_MODEL_PATH", os.path.join("models", "indobert_aspect"))
 SHAP_CACHE_PATH: str = os.environ.get("SHAP_CACHE_PATH", os.path.join("models", "shap_cache.json"))
+SENTIMENT_SHAP_CACHE_PATH: str = os.path.join("models", "shap_cache_sentiment.json")
+ASPECT_SHAP_CACHE_PATH: str = os.path.join("models", "shap_cache_aspect.json")
 EVAL_METRICS_PATH: str = os.environ.get("EVAL_METRICS_PATH", os.path.join("models", "evaluation_metrics.json"))

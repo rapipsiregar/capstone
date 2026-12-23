@@ -1,0 +1,55 @@
+"""Real-browser tests for the deciding words inside a review card (Task 3.2)."""
+
+import pytest
+
+from tests.conftest import WIDTHS
+from tests.test_ui_media import assert_no_overflow_or_errors
+
+ROUTE = "#/product?brand=Raiku%20Beauty&product=Pressed%20Powder"
+ANSWER = {"status": "success", "review_id": "x", "explanations": [
+    {"target": "sentiment", "label": "Positif", "confidence": 0.98, "strengthens": ["cerah", "lembut"], "weakens": ["lengket"]},
+    {"target": "aspect", "label": "Kualitas", "confidence": 0.9, "strengthens": ["halus"], "weakens": []},
+]}
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_words_load_only_when_the_reader_opens_them(open_page, width) -> None:
+    asked = []
+
+    def answer(route) -> None:
+        asked.append(route.request.url)
+        route.fulfill(json=ANSWER)
+
+    page = open_page(ROUTE, width, before=lambda p: p.route("**/api/v1/review-words?*", answer))
+    page.wait_for_selector(".review-card details.word-details")
+    assert asked == []
+    first = page.locator(".review-card details.word-details").first
+    first.locator("summary").click()
+    first.locator("table").wait_for()
+    text = first.inner_text()
+    assert "Sentimen Positif" in text and "Aspek Kualitas" in text
+    assert "cerah" in text and "lengket" in text
+    assert first.locator("summary").bounding_box()["height"] >= 44
+    first.locator("summary").click(); first.locator("summary").click()
+    assert len(asked) == 1, "an opened card must not ask twice"
+    assert_no_overflow_or_errors(page)
+
+
+def test_words_error_can_be_retried(open_page) -> None:
+    page = open_page(ROUTE, 390, before=lambda p: p.route("**/api/v1/review-words?*", lambda r: r.abort()))
+    first = page.locator(".review-card details.word-details").first
+    first.locator("summary").click()
+    first.locator("button").wait_for()
+    page.unroute("**/api/v1/review-words?*")
+    page.route("**/api/v1/review-words?*", lambda r: r.fulfill(json=ANSWER))
+    first.locator("button").click()
+    first.locator("table").wait_for()
+
+
+def test_review_without_detected_aspect_says_so(open_page) -> None:
+    only = {**ANSWER, "explanations": ANSWER["explanations"][:1]}
+    page = open_page(ROUTE, 390, before=lambda p: p.route("**/api/v1/review-words?*", lambda r: r.fulfill(json=only)))
+    first = page.locator(".review-card details.word-details").first
+    first.locator("summary").click()
+    first.locator("table").wait_for()
+    assert "Tidak ada aspek yang terdeteksi" in first.inner_text()
