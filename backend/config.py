@@ -1,0 +1,31 @@
+"""
+Central data & model paths for CHARM (single source of truth, overridable via .env or environment).
+
+Pipeline: data/used/raw (mentah) -> data/used/processed (bersih + label) -> data/used/splits (train/val/test)
+-> models/indobert_trust (model) -> models/shap_cache.json & models/evaluation_metrics.json (XAI & metrik).
+"""
+
+import os
+
+
+def load_env_file(env_path: str = ".env") -> None:
+    """Loads KEY=VALUE lines from .env into os.environ without overriding variables already set."""
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as fh:
+        for line in fh:
+            s = line.strip()
+            if s and not s.startswith("#") and "=" in s:
+                k, v = s.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+load_env_file()
+
+RAW_CSV_PATH: str = os.environ.get("RAW_DATA_PATH", os.path.join("data", "used", "raw", "cosmetics_reviews_umkm.csv"))
+CATALOG_CSV_PATH: str = os.environ.get("PROCESSED_DATA_PATH", os.path.join("data", "used", "processed", "catalog_reviews_umkm.csv"))
+SPLITS_DIR: str = os.environ.get("SPLITS_DIR", os.path.join("data", "used", "splits"))
+
+MODEL_DIR: str = os.environ.get("INDOBERT_TRUST_MODEL_PATH", os.path.join("models", "indobert_trust"))
+SHAP_CACHE_PATH: str = os.environ.get("SHAP_CACHE_PATH", os.path.join("models", "shap_cache.json"))
+EVAL_METRICS_PATH: str = os.environ.get("EVAL_METRICS_PATH", os.path.join("models", "evaluation_metrics.json"))

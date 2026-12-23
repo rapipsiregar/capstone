@@ -16,17 +16,17 @@
   "hidden_dropout_prob": 0.1,
   "hidden_size": 768,
   "id2label": {
-    "0": "Low_Trust",
-    "1": "Neutral",
-    "2": "High_Trust"
+    "0": "Low Trust",
+    "1": "Moderate Trust",
+    "2": "High Trust"
   },
   "initializer_range": 0.02,
   "intermediate_size": 3072,
   "is_decoder": false,
   "label2id": {
-    "High_Trust": 2,
-    "Low_Trust": 0,
-    "Neutral": 1
+    "High Trust": 2,
+    "Low Trust": 0,
+    "Moderate Trust": 1
   },
   "layer_norm_eps": 1e-12,
   "max_position_embeddings": 512,
@@ -41,7 +41,6 @@
   "pooler_size_per_head": 128,
   "pooler_type": "first_token_transform",
   "prefix": null,
-  "problem_type": "single_label_classification",
   "pruned_heads": {},
   "task_specific_params": null,
   "tie_word_embeddings": true,

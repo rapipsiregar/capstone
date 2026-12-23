@@ -1,68 +1,41 @@
-# ==========================================
-# Byte-compiled / optimized / Python cache
-# ==========================================
+# Python cache & test artifacts
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
 .pytest_cache/
 .coverage
-htmlcov/
-.tox/
-.nox/
 
-# ==========================================
-# Virtual Environments
-# ==========================================
+# Virtual environments
 .venv/
 venv/
-ENV/
-env/
-env.bak/
-venv.bak/
 
-# ==========================================
-# Environment Variables & Secrets
-# ==========================================
+# Secrets
 .env
 .env.local
-.env.*.local
 !.env.example
 
-# ==========================================
-# Databases & Local Logs
-# ==========================================
-*.db
-*.sqlite
-*.sqlite3
-data/history.db
-*.log
-!models/training_logs/*.log
-logs/
-
-# ==========================================
-# Large Binary Weights & Checkpoints (>100MB)
-# ==========================================
+# Large model weights, archived legacy datasets (>100 MB), & active ML splits
 *.bin
 *.pt
 *.pth
 *.safetensors
 *.ckpt
+models/shap_cache.json
+data/archive/
+data/used/splits/
 
-# ==========================================
-# IDE & Operating System
-# ==========================================
+# Hanya lokal: memuat nama pengulas (repo publik) dan dokumen kampus (NIM, tanda tangan)
+data/used/raw/
+data/used/processed/
+z. Dokumen Capstone Design/
+
+# OS / IDE / Generated Caches
 .vscode/
 .idea/
-*.swp
-*.swo
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# ==========================================
-# Agent & IDE System Artifacts
-# ==========================================
-.system_generated/
-scratch/
+graphify-out/
 .taste-skill/
+
+# Claude Code: junction ke .agents/skills (sumber asli skill), jangan di-commit dua kali
+.claude/skills

@@ -3,163 +3,129 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHARM | Consumer Halal Awareness & Reputation Monitor</title>
-  <meta name="theme-color" content="#F5AFAF">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=4">
-
-  <!-- DESIGN.md: two typefaces only (Playfair Display for display, Inter for text) -->
+  <title>CHARM | Brand UMKM Kosmetik Halal</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <link rel="stylesheet" href="./css/tokens.css?v=4">
-  <link rel="stylesheet" href="./css/shell.css?v=4">
-  <link rel="stylesheet" href="./css/catalog-views.css?v=4">
-  <link rel="stylesheet" href="./css/detail.css?v=4">
-  <link rel="stylesheet" href="./css/guidebook.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=20261223b">
 </head>
 <body>
-  <a class="skip-link" href="#sheet">Lewati ke konten utama</a>
-
-  <div class="frame">
-    <!-- Symmetric header (mockup V4): breadcrumb left, brand centre, search right -->
-    <header class="masthead" role="banner">
-      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
-      <a class="brandmark" href="#/" title="Kembali ke direktori brand">
-        <img src="./favicon.svg?v=4" alt="" width="40" height="40">
-        <span class="brandmark-text">
-          <span class="brandmark-name">CHARM</span>
-          <span class="brandmark-sub">Halal Cosmetics Trust & Reputation</span>
-        </span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#/" class="brand-ident">
+        <img src="./favicon.svg" alt="" width="28" height="28">
+        <span class="brand-title">CHARM</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-sub">Analisis Kepercayaan UMKM Kosmetik Halal</span>
       </a>
-      <div class="search-pill" role="search">
-        <label class="sr-only" for="headerSearch">Cari brand atau nama produk</label>
-        <input type="search" id="headerSearch" placeholder="Cari brand atau nama produk" autocomplete="off" aria-controls="searchResults" aria-expanded="false">
-        <div id="searchResults" class="search-results" hidden></div>
-      </div>
-    </header>
-
-    <nav class="guide-nav" aria-label="Navigasi utama">
-      <a href="#/" data-nav="catalog">Katalog Brand</a>
-      <a href="#/insight" data-nav="insight">Insight Reputasi</a>
-      <a href="#/metrics" data-nav="metrics">Metrik Skripsi</a>
-    </nav>
-
-    <!-- Unified L-frame: facet sidebar + floating sheet -->
-    <div class="frame-body" id="frameBody">
-      <aside class="facets" id="facetPanel" aria-label="Filter skincare"></aside>
-
-      <main class="sheet" id="sheet" tabindex="-1">
-        <!-- Direktori Brand (#/) -->
-        <section class="view" data-view="directory" aria-labelledby="directoryTitle">
-          <div class="page-head">
-            <div>
-              <h1 id="directoryTitle">Direktori Brand Skincare</h1>
-              <p id="directorySummary">Memuat ringkasan dataset...</p>
-            </div>
-            <span class="pill count-pill" id="directoryCount"></span>
-          </div>
-          <div class="brand-grid" id="brandGrid"></div>
-          <nav class="pager" id="brandPager" aria-label="Halaman direktori brand"></nav>
-        </section>
-
-        <!-- Produk Brand (#/brand/products?brand=) -->
-        <section class="view" data-view="brand" aria-labelledby="productListHeading" hidden>
-          <div class="brand-banner" id="brandBanner"></div>
-          <h2 class="section-title" id="productListHeading"></h2>
-          <div class="product-grid" id="productGrid"></div>
-          <nav class="pager" id="productPager" aria-label="Halaman produk"></nav>
-        </section>
-
-        <!-- Detail Produk, Ulasan & XAI (#/product/detail?id=) -->
-        <section class="view" data-view="detail" aria-labelledby="reviewFeedTitle" hidden>
-          <div class="dossier" id="productDossier"></div>
-          <div>
-            <h2 class="section-title" id="reviewFeedTitle">Ulasan konsumen dan bobot SHAP IndoBERT</h2>
-            <p class="section-sub" id="reviewFeedSub"></p>
-          </div>
-          <div class="review-feed" id="reviewFeed"></div>
-          <nav class="pager" id="reviewPager" aria-label="Halaman ulasan"></nav>
-        </section>
-
-        <!-- Insight Reputasi (#/insight) -->
-        <section class="view" data-view="insight" aria-labelledby="insightTitle" hidden>
-          <div class="page-head">
-            <div>
-              <h1 id="insightTitle">Insight Reputasi Brand</h1>
-              <p>Ringkasan kepercayaan konsumen per brand, kategori, atau produk untuk produsen UMKM.</p>
-            </div>
-            <a id="btnExportSummary" class="btn btn-secondary" href="#/insight" target="_blank" rel="noopener">Unduh laporan CSV</a>
-          </div>
-          <div class="toolbar panel panel-soft">
-            <div class="toolbar-fields">
-              <div class="field"><label for="brandFilter">Brand</label><select id="brandFilter"><option value="ALL">Semua brand</option></select></div>
-              <div class="field"><label for="categoryFilter">Kategori</label><select id="categoryFilter"><option value="ALL">Semua kategori</option></select></div>
-              <div class="field" id="productFilterGroup"><label for="productFilter">Produk</label><select id="productFilter"><option value="ALL">Semua produk</option></select></div>
-            </div>
-          </div>
-          <div class="kpi-grid">
-            <div class="kpi"><span>Total ulasan teranalisis</span><strong id="stat-total-reviews">–</strong></div>
-            <div class="kpi"><span>Ulasan High Trust</span><strong id="stat-high-trust">–</strong></div>
-            <div class="kpi"><span>Aspek paling dominan</span><strong id="stat-top-aspect">–</strong></div>
-          </div>
-          <div class="insight-layout">
-            <div class="chart-grid">
-              <div class="panel"><h2>Aspek apa yang paling sering dibahas?</h2><div class="chart-box"><canvas id="aspectChart" aria-label="Grafik distribusi aspek komunikasi"></canvas></div></div>
-              <div class="panel"><h2>Berapa porsi ulasan High, Neutral, dan Low Trust?</h2><div class="chart-box"><canvas id="trustChart" aria-label="Grafik distribusi kepercayaan"></canvas></div></div>
-            </div>
-            <aside class="insight-side" id="rightSidebarAnalytics" aria-label="Kata pendorong dan klaim">
-              <div class="panel driver-group">
-                <h2>Kata pendorong SHAP (<span id="insightCardBrandTitle">Semua brand</span>)</h2>
-                <p class="panel-sub">Kata dengan bobot SHAP terbesar dari model IndoBERT.</p>
-                <h3 class="is-high">Pendorong High Trust</h3><div id="highTrustDriversList" class="driver-list"></div>
-                <h3 class="is-low">Pemicu Low Trust</h3><div id="lowTrustDriversList" class="driver-list"></div>
-              </div>
-              <div class="panel">
-                <h2>Klaim halal dan BPOM di ulasan</h2>
-                <div class="meter-row"><span>Ulasan yang menyebut klaim</span><b id="halalComplianceRatioText">–</b></div>
-                <div class="meter"><div id="halalComplianceProgressBar" class="meter-fill"></div></div>
-                <p class="note">Dari <span id="complianceInfoReviewCount">–</span> ulasan Female Daily. Angka ini menghitung penyebutan klaim di teks ulasan, bukan sertifikat resmi.</p>
-              </div>
-            </aside>
-          </div>
-        </section>
-
-        <!-- Metrik Skripsi (#/metrics) -->
-        <section class="view" data-view="metrics" aria-labelledby="metricsTitle" hidden>
-          <div class="panel panel-soft dataset-banner">
-            <div>
-              <h1 id="metricsTitle">Metrik Skripsi</h1>
-              <p class="panel-sub">Dataset <span id="metricsDatasetReviewCount">–</span> ulasan asli dari <span id="metricsDatasetBrandCount">–</span> brand dan <span id="metricsDatasetProductCount">–</span> produk, dibagi terstratifikasi.</p>
-            </div>
-            <div class="dataset-pills">
-              <span class="pill">Total <span id="metricsSplitTotal">–</span></span>
-              <span class="pill">Train <span id="metricsSplitTrain">–</span></span>
-              <span class="pill">Val <span id="metricsSplitVal">–</span></span>
-              <span class="pill">Test <span id="metricsSplitTest">–</span></span>
-            </div>
-          </div>
-          <div class="panel">
-            <h2>Seberapa akurat IndoBERT pada data uji?</h2>
-            <p class="panel-sub">Diukur pada <span id="metricsTestSampleCount">–</span> ulasan test.csv untuk klasifikasi kepercayaan dan aspek.</p>
-            <div class="chart-box is-tall"><canvas id="comparisonChart" aria-label="Grafik metrik evaluasi IndoBERT"></canvas></div>
-          </div>
-        </section>
-      </main>
     </div>
-  </div>
+  </header>
 
-  <footer class="app-footer">CHARM 2026 · Analisis kepercayaan ulasan kosmetik halal dengan IndoBERT dan SHAP · Data: Female Daily</footer>
+  <main class="container" id="mainContent">
+    <section id="viewHome">
+      <div class="page-head">
+        <div>
+          <div id="homeTitleSlot"><h1>Brand UMKM Kosmetik Halal</h1></div>
+          <p class="muted">Pilih salah satu brand untuk melihat daftar produk, alasan kepercayaan pembeli, dan ulasan konsumennya.</p>
+        </div>
+      </div>
 
-  <script src="./js/api.js?v=4"></script>
-  <script src="./js/ui-kit.js?v=4"></script>
-  <script src="./js/router.js?v=4"></script>
-  <script src="./js/header-search.js?v=4"></script>
-  <script src="./js/directory.js?v=4"></script>
-  <script src="./js/brand-products.js?v=4"></script>
-  <script src="./js/product-detail.js?v=4"></script>
-  <script src="./js/charts.js?v=4"></script>
-  <script src="./js/app.js?v=4"></script>
+      <search aria-label="Pencarian brand UMKM kosmetik halal">
+        <form id="homeFilterForm" class="home-toolbar" action="#/" method="GET">
+          <div class="field">
+            <label for="qBrandSearch" class="visually-hidden">Nama Brand</label>
+            <input type="search" id="qBrandSearch" name="q" placeholder="Nama Brand" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="selHomeCategory" class="visually-hidden">Saring kategori produk</label>
+            <select id="selHomeCategory" name="category"><option value="ALL">Semua Kategori</option></select>
+          </div>
+        </form>
+      </search>
+
+      <div class="meta-bar">
+        <span id="brandGridMeta">Memuat daftar UMKM Kosmetik Halal...</span>
+      </div>
+      <div id="brandGrid" class="brand-grid"></div>
+      <nav id="brandPager" class="pager-bar" aria-label="Navigasi halaman brand" hidden></nav>
+    </section>
+
+    <section id="viewBrand" hidden>
+      <nav class="crumbs" aria-label="Jejak halaman">
+        <a href="#/" class="crumb-link">Brand UMKM Kosmetik Halal</a>
+        <span aria-hidden="true">/</span>
+        <span id="crumbBrandName" class="crumb-current">Brand</span>
+      </nav>
+
+      <div class="page-head">
+        <div>
+          <div id="brandTitleSlot"></div>
+          <p id="brandPageMeta" class="muted">Memuat ringkasan produk dan ulasan...</p>
+        </div>
+      </div>
+
+      <search aria-label="Saring produk dalam brand">
+        <form id="brandFilterForm" class="brand-toolbar" action="#/" method="GET">
+          <div class="field">
+            <label for="qBrandProdSearch" class="visually-hidden">Nama Produk</label>
+            <input type="search" id="qBrandProdSearch" name="q" placeholder="Nama Produk" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="selBrandCategory" class="visually-hidden">Kategori produk</label>
+            <select id="selBrandCategory" name="category"><option value="ALL">Semua Kategori</option></select>
+          </div>
+        </form>
+      </search>
+
+      <div class="section-head">
+        <h2 id="brandProductsHeading">Daftar Produk &amp; Penjelasan Kepercayaan Pembeli</h2>
+        <span id="brandProductsCount" class="muted"></span>
+      </div>
+      <div id="brandProductList" class="list-panel"></div>
+      <nav id="brandProductPager" class="pager-bar" aria-label="Navigasi halaman produk brand" hidden></nav>
+
+      <div class="section-head section-spaced">
+        <h2 id="brandReviewsHeading">Ulasan Pembeli Terkait Brand Ini</h2>
+        <span class="muted">Cuplikan ulasan asli lintas produk pada brand ini</span>
+      </div>
+      <div id="brandReviewList" class="list-panel"></div>
+    </section>
+
+    <section id="viewProduct" hidden>
+      <nav class="crumbs" aria-label="Jejak halaman">
+        <a href="#/" class="crumb-link">Brand UMKM Kosmetik Halal</a>
+        <span aria-hidden="true">/</span>
+        <a href="#/" id="crumbProdBrandLink" class="crumb-link">Brand</a>
+        <span aria-hidden="true">/</span>
+        <span id="crumbProdName" class="crumb-current">Produk</span>
+      </nav>
+
+      <div id="productHeader" class="product-head"></div>
+      <div id="productConclusions" class="conclusion-grid"></div>
+      <article id="productDimensionsPanel" class="panel dim-panel"></article>
+
+      <div class="review-toolbar">
+        <h2 id="productReviewsHeading">Daftar Ulasan Pembeli Produk Ini</h2>
+        <div class="review-filters">
+          <label for="selDetailTrust" class="visually-hidden">Saring tingkat kepercayaan ulasan</label>
+          <select id="selDetailTrust" name="trust">
+            <option value="">Semua</option>
+            <option value="High Trust">High Trust</option>
+            <option value="Moderate Trust">Moderate Trust</option>
+            <option value="Low Trust">Low Trust</option>
+          </select>
+          <label class="check-box"><input type="checkbox" id="chkDetailClaim" name="claim_only"> <span>Hanya ulasan Halal / BPOM</span></label>
+        </div>
+      </div>
+
+      <div id="reviewList" class="list-panel"></div>
+      <nav id="reviewPager" class="pager-bar" aria-label="Navigasi halaman ulasan" hidden></nav>
+    </section>
+  </main>
+
+  <script src="./app.js?v=20261223b"></script>
+  <script src="./dimension_chart.js?v=20261223b"></script>
+  <script src="./detail_xai.js?v=20261223b"></script>
 </body>
 </html>

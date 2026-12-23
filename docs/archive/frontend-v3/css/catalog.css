@@ -1,9 +1,0 @@
-/* ==========================================================================
-   CHARM - Female Daily 3-Level Drill-Down Catalog Modular Index Stylesheet
-   Aggregates Level 1, Level 2, Level 3 and Navigation sub-stylesheets
-   ========================================================================== */
-
-@import url('catalog-nav.css');
-@import url('catalog-categories.css');
-@import url('catalog-products.css');
-@import url('catalog-reviews.css');

@@ -1,19 +1,22 @@
 # Guidelines & Project Rules: Capstone Design Kosmetik Halal
 
-
 Dokumen ini berisi pedoman utama, standar pengkodean, dan aturan yang WAJIB dipatuhi oleh AI Agent dan pengembang selama mengerjakan proyek skripsi/capstone ini.
 
 ---
 
 ## 1. Identitas & Standar Proyek
 * **Judul Proyek**: Pengembangan Aplikasi NLP dan Explainable AI untuk Analisis Kepercayaan Publik terhadap Komunikasi UMKM Kosmetik Halal
-* **Target Utama**: Aplikasi Web Dashboard Interaktif, Model Fine-Tuned IndoBERT, dan Visualisasi Explainable AI (SHAP).
-* **Model**: Hanya **IndoBERT** (`indobenchmark/indobert-base-p1`) yang di-fine-tune sungguhan. Tidak ada perbandingan, baseline, atau ensemble dengan model lain (keputusan user 2026-10-27).
-* **Bahasa Pemrograman Utama**: Python 3.10+, JavaScript / HTML5 / CSS3.
+* **Target Utama**: Aplikasi Web Dashboard Interaktif, 3 Model *Single-Task* Fine-Tuned IndoBERT (sentimen, 7 aspek, dan trust; baru trust yang tersedia, 3 kelas: `High Trust`, `Moderate Trust`, `Low Trust` dengan *Class-Weighted Focal Loss* $\gamma = 2,0$), Visualisasi Tunggal Explainable AI (`PartitionSHAP`), Deteksi & Highlight Kalimat Halal Kontekstual, Ekstraksi Klausa Kontekstual 7 Aspek Komunikasi ke 3 Dimensi Kepercayaan Publik (`Grafik Tiga Dimensi Kepercayaan`), serta Saran Komunikasi & Branding UMKM.
+* **Model (target, sesuai Alternatif 3 CD-3 final yang sudah di-ACC dosen pembimbing)**: **tiga model `indobenchmark/indobert-base-p1` *single-task*** yang di-fine-tune terpisah: sentimen (Softmax 3 kelas: positif, netral, negatif), aspek komunikasi (Sigmoid multi-label 7 aspek), dan tingkat kepercayaan (Softmax 3 kelas), masing-masing dengan *Class-Weighted Focal Loss* $\gamma = 2,0$. Dilarang *Multi-Task Learning*.
+* **Model (kondisi per 2026-12-23)**: baru model tingkat kepercayaan (`./models/indobert_trust/`) yang ada. Aspek masih memakai aturan klausa (`./backend/services/communication_aspects.py`) sampai model aspek tersedia, dan sentimen belum ada. Jangan menyebut hasil aturan sebagai prediksi model.
+* **Acuan Dokumen Capstone (`./z. Dokumen Capstone Design/`, final per 2026-12-23, tidak boleh diubah)**: CD-3 paling spesifik dan menjadi acuan utama implementasi; CD-2 berisi riset, batasan, dan spesifikasi; CD-1 bersifat umum; LKS hanya brainstorming awal penentuan scope. Bila berbeda, ikuti yang paling spesifik (CD-3 > CD-2 > CD-1 > LKS).
+* **Aspek Komunikasi**: tepat **7** sesuai Tabel 3.1 CD-3 (`Kualitas`, `Keamanan`, `BPOM`, `Kehalalan`, `Sertifikasi Halal`, `Klaim Produk`, `Transparansi Informasi`). `Pelayanan` tidak dipakai.
+* **Bahasa Pemrograman Utama**: Python 3.10+ (`.venv` memakai 3.12), JavaScript / HTML5 / CSS3.
 * **Framework & Library Utama**:
-  * **NLP / ML**: `PyTorch`, `Hugging Face Transformers`, `scikit-learn` (metrik evaluasi), `pandas`, `numpy`, `shap`.
-  * **Backend**: `FastAPI`, `Uvicorn`, `Pydantic`, `SQLite`.
-  * **Frontend**: Vanilla JS / HTML5 / CSS3 tanpa build tool, `Chart.js` via CDN.
+  * **NLP / ML**: `PyTorch`, `Hugging Face Transformers`, `scikit-learn` (metrik evaluasi), `pandas`, `numpy`, `shap` (`PartitionSHAP`).
+  * **Backend**: `FastAPI`, `Uvicorn`, `Pydantic`.
+  * **Frontend**: Vanilla JS / HTML5 / CSS3 semantik murni tanpa build tool dan tanpa library grafik canvas eksternal, font Google Fonts (`Inter`) via CDN.
+  * **Pengujian**: `pytest`, `httpx` (klien uji FastAPI), `playwright` (verifikasi browser §8). Semua dependensi Python ada di `requirements.txt`.
 
 ---
 
@@ -21,50 +24,63 @@ Dokumen ini berisi pedoman utama, standar pengkodean, dan aturan yang WAJIB dipa
 1. **Kebersihan Kode (Clean Code)**:
    * Gunakan type hinting pada Python (misal: `def predict_sentiment(text: str) -> dict:`).
    * Sertakan docstring pada setiap fungsi backend dan model.
-   * Hindari hardcode API key, kredensial, atau path lokal absolut. Gunakan file `.env`.
+   * Hindari hardcode API key, kredensial, atau path lokal absolut. Rahasia di `.env` (template `.env.example`); path data & model hanya didefinisikan di `backend/config.py`, modul lain mengimpornya. Path aset frontend (`frontend/`, `frontend/images/products/`) saat ini ditulis di `backend/main.py` dan `backend/api/routes.py`.
 2. **Penanganan Bahasa & Teks (NLP Standard)**:
    * Semua data ulasan harus melalui tahap cleaning standar (lowercase, hapus URL/mention, emoji/emoticon diubah menjadi kata bersentimen, normalisasi kata slang Bahasa Indonesia).
-   * Tanda kehalalan & klaim BPOM harus diperlakukan sebagai entitas kata kunci penting (jangan terhapus pada tahap stopword removal).
-3. **Standar Explainable AI (XAI)**:
-   * Modul XAI utama menggunakan **SHAP (SHapley Additive exPlanations)** berbasis matematika *Game Theory* untuk mengukur bobot kontribusi tiap kata terhadap prediksi model IndoBERT. Bobot linear (`coef_`) atau daftar kata statis tidak boleh disebut SHAP.
-   * Modul XAI wajib mengembalikan bobot atribusi dalam format JSON yang dikonsumsi langsung oleh frontend untuk kalkulasi highlight warna (sorotan **Hijau** untuk *High Trust*, **Merah** untuk *Low Trust*, **Kuning** untuk *Neutral*). Nilai warna final mengikuti `DESIGN.md`.
+   * Tanda kehalalan & klaim BPOM harus diperlakukan sebagai entitas kata kunci penting: tidak boleh terhapus saat cleaning (`backend/services/preprocessor.py`) dan tidak boleh dimasukkan ke `STOPWORDS` penyaring kata driver SHAP (`backend/services/xai_explainer.py`). Preprocessor tidak melakukan stopword removal.
+3. **Standar Explainable AI (XAI) & Anti-Penyamarataan Makna**:
+   * Modul XAI menggunakan satu metode tunggal **PartitionSHAP** (`algorithm="partition"`) berbasis matematika *Game Theory* untuk mengukur bobot kontribusi kata/frasa terhadap prediksi IndoBERT (terutama alasan ulasan masuk `Low Trust`). Bobot linear (`coef_`) atau daftar kata statis tidak boleh disebut SHAP.
+   * Modul XAI (`backend/services/xai_explainer.py`) menghasilkan atribusi per kata dalam JSON (disimpan di `models/shap_cache.json`), lalu backend merender HTML sorotan dari maksimal 5 kata penguat `High Trust` (**Hijau**) dan 5 kata pemicu `Low Trust` (**Merah**), dipadukan dengan sorotan khusus **Kalimat Halal Kontekstual**. API mengirim HTML sorotan dan daftar kata tersebut, bukan bobot mentah. Dilarang menyamaratakan kata pujian umum seperti *"bagus"*/*"ori"* atau kiasan *"susuk halal"* sebagai klaim Halal/BPOM.
 4. **Integritas Metrik Model**:
    * Metrik evaluasi (accuracy, F1, confusion matrix) wajib dihitung dari prediksi model pada `test.csv`. Dilarang menulis angka metrik literal di kode backend maupun frontend.
-
+   * **Sumber label harus disebut dengan benar**: kolom `label_trust` di `catalog_reviews_umkm.csv` dan di split berasal dari rubrik teks `backend/services/trust_annotator.py` (*silver label*), bukan prediksi IndoBERT. Karena itu akurasi = kesesuaian IndoBERT terhadap label rubrik, dan ringkasan produk di katalog menghitung label rubrik. Prediksi IndoBERT dipakai per ulasan di Detail Produk (ulasan yang belum ada di cache dihitung saat dibuka) dan untuk ulasan baru dari `POST /api/v1/products`.
 
 ---
 
 ## 3. Struktur Proyek (Directory Layout)
+Ringkasan folder; tree per file ada di `README.md` bagian "Struktur Direktori".
 ```text
 Kosmetik Halal/
-├── .agents/                        <-- Folder Konfigurasi Custom Agent & Rules
-│   └── skills/
-│       └── halal-cosmetics-capstone/
-│           └── SKILL.md            <-- Runbook & Kode Prosedur NLP/XAI
-├── AGENTS.md                       <-- Aturan Main, Shortcut & Standards
-├── SKILLS.md                       <-- 5 Peran Eksekusi (Architect, Backend, Frontend, QA, Hardware)
-├── NEXT_AND_ENHANCEMENT.md         <-- Roadmap TODO & DONE Checklist
-├── Rencana_Implementasi_Capstone_Kosmetik_Halal.pdf <-- Berkas PDF Implementasi
+├── .agents/
+│   ├── skills/                     <-- Seluruh 12 Skill Proyek (dibaca otomatis agent; .claude/skills = junction ke sini)
+│   ├── rules/                      <-- Aturan always-on (graphify)
+│   └── workflows/                  <-- Workflow (graphify)
+├── .claude/skills                  <-- Junction ke .agents/skills (tidak di-commit)
+├── AGENTS.md                       <-- Aturan Main, Peran Eksekusi, Shortcut & Standards
+├── README.md                       <-- Ringkasan Arsitektur & Cara Menjalankan Proyek
+├── requirements.txt, pytest.ini, .env.example, .gitignore
 ├── docs/                           <-- Dokumentasi Proyek
+│   ├── DESIGN.md                   <-- Acuan Desain UI & Temuan Selisih (F*)
+│   ├── NEXT_AND_ENHANCEMENT.md     <-- Roadmap TODO & DONE Checklist
 │   ├── feature-list.md             <-- Katalog Fitur Aktif
-│   ├── log/                        <-- Log Setiap Iterasi e/n (Project Diary)
-│   ├── notebooks/                  <-- Notebook Fine-Tuning IndoBERT (Colab)
-│   └── vibe-coding/                <-- Panduan Integrasi IDE/AI Coding Tools
-├── data/                           <-- Folder Penyimpanan Data
-│   ├── raw/                        <-- Data Mentah Ekstrak Kaggle (Female Daily Dataset)
-│   ├── cleaned/                    <-- Data Hasil Pembersihan Teks
-│   └── annotated/                  <-- Data Hasil Anotasi Aspek & Trust + split train/val/test
-├── models/                         <-- Folder Artefak Model
-│   └── indobert_halal/             <-- Model Fine-Tuned IndoBERT (bobot besar tidak di-commit)
+│   └── log/                        <-- Log Setiap Iterasi e/n (Project Diary)
+├── data/                           <-- Isolasi data aktif vs arsip
+│   ├── used/                       <-- Satu-satunya data aktif (5 brand UMKM Halal & BPOM, Opsi 1B: 19.485 ulasan)
+│   │   ├── raw/                    <-- 1. Mentah: cosmetics_reviews_umkm.csv (5 brand, 190 produk, 38 kategori)
+│   │   ├── processed/              <-- 2. Bersih + label: catalog_reviews_umkm.csv (dibaca dashboard)
+│   │   └── splits/                 <-- 3. Siap latih: train/val/test.csv (70/10/20 alami dari 17.869 trainable: 12.508 / 1.787 / 3.574; diabaikan git)
+│   └── archive/                    <-- Arsip terisolasi 245/240 brand lama (340.993 & 336.482 baris; diabaikan git)
+├── models/                         <-- Model & Explainable AI
+│   ├── indobert_trust/             <-- Model Tunggal Fine-Tuned IndoBERT 3 Kelas Trust (bobot diabaikan git)
+│   ├── shap_cache.json             <-- Cache atribusi PartitionSHAP (1.786 / 19.485 ulasan UMKM; diabaikan git)
+│   └── evaluation_metrics.json     <-- Metrik Evaluasi 20% test.csv (3.574 sampel) & Uji Fidelitas PartitionSHAP
 ├── backend/                        <-- Source Code Server API (Python)
-│   ├── main.py                     <-- Entrypoint Server FastAPI
-│   ├── api/                        <-- Endpoint API (/predict, /explain, /catalog, dll.)
-│   └── services/                   <-- Logic Data, Model & XAI
-├── scripts/                        <-- Skrip Utilitas Jangka Panjang
-├── tests/                          <-- Test Suite pytest
-└── frontend/                       <-- Web Dashboard (Vanilla JS/HTML/CSS)
+│   ├── main.py                     <-- Entrypoint Server FastAPI (REST API + Static Web UI)
+│   ├── config.py                   <-- Satu-satunya sumber path data & model (bisa di-override via .env)
+│   ├── api/routes.py               <-- Endpoint tipis /api/v1: health, brands, brand-reviews, overview, products, product-detail, evaluation
+│   └── services/                   <-- preprocessor, halal_detector, aspect_lexicon, communication_aspects, trust_annotator, indobert_model, indobert_utils, xai_explainer, umkm_advisor, catalog_queries, product_detail_service
+├── scripts/                        <-- harvest_reviews.py, local_brands.py, build_dataset.py, train_and_evaluate.py, gold_set_kappa.py, benchmark_efficiency.py
+├── tests/                          <-- Test Suite pytest (TDD, 73 test)
+└── frontend/                       <-- Web Dashboard (index.html, style.css, app.js, dimension_chart.js, detail_xai.js, favicon.svg, images/products/)
 ```
 
+## 4. Peran Eksekusi (Roles)
+Lima peran yang dijalankan saat `n`/`next`, berurutan: Architect → Backend/Frontend → QA → Hardware. Satu agent boleh memainkan semuanya; harness multi-agent boleh menjalankan tiap peran sebagai subagent dengan konteks segar.
+1. **Software Architect**: menentukan letak kode dan menjaga batas modul; memilih sedikit modul yang dalam daripada banyak file kecil; pemilik aturan 256 LOC (Agent Instructions §3) dan struktur seksi `docs/NEXT_AND_ENHANCEMENT.md`. Dipanggil di awal setiap `e` dan `n`; menyerahkan target layout file dan kontrak antarmuka ke Backend/Frontend.
+2. **Backend Engineer**: FastAPI + Pydantic di atas artefak CSV/JSON yang path-nya hanya didefinisikan di `backend/config.py`; data asli saja (§12) dan endpoint dinamis (§13); inferensi IndoBERT dan PartitionSHAP sungguhan, metrik dihitung dari `test.csv`. Logika bisnis di `backend/services/`, handler di `backend/api/` tetap tipis. Menyerahkan kontrak JSON ke Frontend dan daftar endpoint berubah beserta mode error-nya ke QA.
+3. **Frontend Engineer**: Vanilla JS/HTML/CSS semantik murni tanpa canvas eksternal; patuh §15 (anti-slop, taste-skill app-screen, `./docs/DESIGN.md`), placeholder jujur (§14), tanpa data hardcoded (§13), aturan 256 LOC. Menyerahkan alur utama dan edge case ke QA.
+4. **QA / Test Engineer**: mengubah jawaban §2a menjadi kriteria selesai; menulis test pytest lebih dulu (§9); menegakkan definisi selesai UI 4 lapis (§15). Menolak pekerjaan yang belum memenuhi kriteria, disertai output terminal/screenshot.
+5. **Hardware & Performance Reviewer**: memeriksa RTX 3050 Laptop 6 GB VRAM, RAM ~15 GB, latensi inferensi < 1,5 detik, kompatibilitas CUDA/CPU, bobot berat (>100 MB) tidak masuk git, dan breakpoint 1440/768/390. Menahan status `[x]` sampai masalah selesai atau dicatat sebagai risiko di log iterasi (§2b) dan sebagai task di `docs/NEXT_AND_ENHANCEMENT.md`.
 
 ---
 
@@ -74,8 +90,8 @@ You must follow these workflow rules strictly to support rapid, iterative enhanc
 
 ## 1. Trigger "e" or "enhance"
 If the user types "e", "enhance", or requests an enhancement plan:
-- Read `NEXT_AND_ENHANCEMENT.md` to understand the current platform structure, history, and active tasks.
-- Overwrite or update the active tasks list inside `NEXT_AND_ENHANCEMENT.md`.
+- Read `docs/NEXT_AND_ENHANCEMENT.md` to understand the current platform structure, history, and active tasks.
+- Overwrite or update the active tasks list inside `docs/NEXT_AND_ENHANCEMENT.md`.
 - The plan must cover each main section/module of the application.
 - Inside the tasks list, define **exactly 3 new enhancements per section** with:
   1. A unique number (e.g., `1.1`, `1.2`, `1.3`).
@@ -86,21 +102,21 @@ If the user types "e", "enhance", or requests an enhancement plan:
 
 ## 2. Trigger "n", "next", or "n{x}"
 If the user types "n", "next", "n{x}" (where `{x}` is a positive integer representing the number of enhancements, e.g., "n3"), or requests execution of the next enhancement task(s):
-- Read `NEXT_AND_ENHANCEMENT.md` to check the status of tasks.
-- If no task is marked `[ ]` in `NEXT_AND_ENHANCEMENT.md`, automatically execute the **Trigger "e" or "enhance"** workflow to generate a new set of tasks.
+- Read `docs/NEXT_AND_ENHANCEMENT.md` to check the status of tasks.
+- If no task is marked `[ ]` in `docs/NEXT_AND_ENHANCEMENT.md`, automatically execute the **Trigger "e" or "enhance"** workflow to generate a new set of tasks.
 - Otherwise, execute the first `[ ]` task from the top of the TODO area (the backlog order is already the priority order). If `{x}` is specified, execute the next `{x}` tasks sequentially.
 ### 2a. Clarify before building ("Grill Me" step)
 Before implementing a task, check whether its scope or acceptance criteria are genuinely ambiguous (multiple valid interpretations, unspecified UI/data behavior, no clear "done" condition). If so:
-- Ask clarifying questions **one at a time** until the task is unambiguous — use your tool's native mechanism (`ask_question` / `AskUserQuestion`) where available, otherwise ask inline and wait for the answer before continuing.
-- Record the resolved acceptance criteria as a short 1-3 line note next to the task entry in `NEXT_AND_ENHANCEMENT.md` before writing any code.
-- Skip this step entirely when the task is already unambiguous — don't grill the user on obvious work.
+- Ask clarifying questions **one at a time** until the task is unambiguous: use your tool's native mechanism (`ask_question` / `AskUserQuestion`) where available, otherwise ask inline and wait for the answer before continuing.
+- Record the resolved acceptance criteria as a short 1-3 line note next to the task entry in `./docs/NEXT_AND_ENHANCEMENT.md` before writing any code.
+- Skip this step entirely when the task is already unambiguous; don't grill the user on obvious work.
 
-- Implement the selected enhancement task(s) fully in the codebase, applying the relevant role(s) from `SKILLS.md` (Architect, Backend, Frontend, QA, Hardware/Compatibility).
+- Implement the selected enhancement task(s) fully in the codebase, applying the relevant role(s) from "Peran Eksekusi" above (Architect, Backend, Frontend, QA, Hardware/Compatibility).
 - Once completed:
-  1. Update the specific task(s) checkbox in `NEXT_AND_ENHANCEMENT.md` to `[x]` and add a short evidence line.
+  1. Update the specific task(s) checkbox in `docs/NEXT_AND_ENHANCEMENT.md` to `[x]` and add a short evidence line.
   2. Document the new or updated feature(s) in the `docs/feature-list.md` file (maintaining an organized list of all platform features under the appropriate section heading).
-  3. Commit and push to `origin/master` with a message that names the task number.
-- Verify the build integrity of the workspace (Automated tests + Browser subagent verification; for UI tasks also the UI definition of done in §15).
+  3. Do **not** push to GitHub (`origin`). During the current large restructuring the work stays local; the GitHub repo is only a checkpoint that the user updates. Commit locally on the active branch, with a message that names the task number, only when the user asks for it.
+- Verify the build integrity of the workspace (automated tests + browser verification per §8; for UI tasks also the UI definition of done in §15).
 - In your final response, state which task(s) have been completed and inform the user of the exact menu or navigation path where they can view and interact with the new/updated feature(s).
 - Write an iteration log per §2b before finishing.
 
@@ -109,7 +125,7 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
 - **Filename**: `docs/log/<YYYY-MM-DD-HHmm>-<trigger>.md`, e.g. `docs/log/2026-10-15-1730-n1.md`.
 - **Content**:
   - What was requested, and which task/section numbers were touched.
-  - Steps taken, in order — what was tried.
+  - Steps taken, in order: what was tried.
   - Outcome: what succeeded, what failed, and resolution.
   - Current state of the codebase/feature after this iteration.
   - Considerations for next time: open risks, deferred items.
@@ -126,7 +142,7 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
 
 ## 6. Self-Correction & Context Reset (Dump Zone Rule)
 - **Dump Zone Awareness**: Jika agent mengalami disorientasi lokasi folder, kebingungan konteks repositori, atau menerima indikasi "dump zone" dari user:
-  - Agent harus **segera melakukan verifikasi ulang lokasi working directory aktif** (misalnya mengecek file `package.json`, `pyproject.toml`, atau nama repositori tempat file yang sedang dibuka).
+  - Agent harus **segera melakukan verifikasi ulang lokasi working directory aktif** (proyek ini dikenali dari `AGENTS.md`, `requirements.txt`, dan `backend/config.py` di root; proyek ini tidak memakai `package.json` atau `pyproject.toml`).
   - Agent wajib **melakukan reset pemahaman konteks (refresh state)** seolah-olah memulai percakapan baru (*new chat fresh state*), tanpa mengulangi asumsi dari percakapan atau repositori sebelumnya.
   - Berikan respon yang lugas, tepat sasaran, dan langsung berfokus pada repositori serta file aktif yang sedang dikerjakan user.
 
@@ -136,8 +152,8 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
 - **BUKTI DAHULU, BARU LAPOR**: Setiap pernyataan status keberhasilan WAJIB menyertakan bukti output log/eksekusi terminal atau tangkapan layar riil yang membuktikan bahwa fitur/data tersebut benar-benar berfungsi 100%.
 - **VERIFIKASI FILE DAHULU**: Sebelum mengubah atau mengarahkan path/file apa pun, Agent WAJIB memeriksa keberadaan file secara riil di sistem menggunakan perintah pencarian file/baca file.
 
-## 8. Verifikasi Frontend UI via Browser Subagent
-- **Browser Subagent Protocol**: AI WAJIB menggunakan `browser_subagent` untuk memverifikasi secara langsung tampilan antarmuka (frontend UI), komponen visual, sorotan warna XAI (highlight kata), dan responsivitas web dashboard pada browser nyata sebelum melaporkan bahwa fitur UI telah selesai.
+## 8. Verifikasi Frontend UI via Browser
+- **Browser Verification Protocol**: AI WAJIB memakai browser nyata (Antigravity: `browser_subagent`; Claude Code: skill `playwright` atau Chrome DevTools MCP) untuk memverifikasi secara langsung tampilan antarmuka (frontend UI), komponen visual, sorotan warna XAI (highlight kata), dan responsivitas web dashboard pada browser nyata sebelum melaporkan bahwa fitur UI telah selesai.
 
 ## 9. Workflow Test-Driven Development (TDD)
 - **TDD Workflow Protocol**: AI WAJIB menerapkan pendekatan Test-Driven Development (TDD) dalam pengembangan komponen backend & frontend:
@@ -164,12 +180,12 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
   - Seluruh teks ulasan konsumen wajib dipastikan utuh (tidak terpotong `... Read more`) agar interpretasi NLP dan visualisasi Explainable AI (SHAP) valid.
 - **HANYA DATA ASLI, REAL, DAN TIDAK DUPLIKAT**:
   - Seluruh pipeline NLP, dataset splitting (train/val/test), pelatihan model IndoBERT, evaluasi metrik, serta visualisasi dashboard **WAJIB 100% menggunakan data asli (real), otentik, dan bersih tanpa duplikasi**.
-  - Sumber data empiris utama proyek ini adalah file asli **Kaggle Female Daily (`00. Review.csv`)** serta ulasan riil baru yang diinputkan pengguna pada aplikasi.
+  - Sumber data empiris aktif proyek ini adalah **`./data/used/raw/cosmetics_reviews_umkm.csv`** (`19.485` ulasan lengkap hasil penarikan penuh Opsi 1B untuk `5` brand UMKM fokus bersertifikat Halal & BPOM: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`, mencakup `190` produk lintas `38` kategori per 2026-12-23; dataset lokal awal `340.993` baris diarsipkan terisolasi di `./data/archive/`) serta ulasan riil produk baru yang ditambahkan pengguna (`POST /api/v1/products`). Data tanpa nama produk & brand atau merek global/asing dilarang digunakan.
 
 ## 13. Larangan Keras Hardcoding Data & Komponen (Strict Dynamic Data Protocol)
 - **DILARANG KERAS MENG-HARDCODE DATA DI FRONTEND / BACKEND**:
   - Dilarang menuliskan opsi kategori produk, daftar brand kosmetik, nama produk, jumlah statistik, atau ulasan secara statis/hardcoded di dalam tag HTML (`<option>`, `<button>`, `<div class="card">`, dll.) ataupun di dalam array/objek statis JavaScript frontend.
-  - Seluruh kategori (23 kategori), brand kosmetik (216 brand), produk skincare (801 produk), dan ulasan konsumen (8.365 ulasan) **WAJIB dimuat secara 100% dinamis (dynamically loaded)** via endpoint REST API backend yang membaca langsung dari dataset asli `data/annotated/female_daily_skincare_annotated.csv`.
+  - Seluruh kategori (`38` kategori), brand UMKM fokus (`5` brand: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`), produk kosmetik (`190` produk unik / `190` pasangan brand-produk), dan ulasan konsumen (`19.485` ulasan; label katalog berasal dari rubrik teks, sedangkan prediksi per ulasan & evaluasi `3.574` sampel uji berasal dari IndoBERT) per 2026-12-23 dan bertambah lewat `POST /api/v1/products`, **WAJIB dimuat secara 100% dinamis (dynamically loaded)** via endpoint REST API backend yang membaca langsung dari dataset aktif `./data/used/processed/catalog_reviews_umkm.csv`.
   - Jika dataset mengalami pembaruan, penambahan ulasan baru, atau sinkronisasi data, antarmuka web dashboard wajib secara otomatis merefleksikan data terkini tanpa memerlukan perubahan kode HTML/JS statis.
 
 ## 14. Integritas Visual & Foto Produk Asli (Strict Authentic Product Media Protocol)
@@ -177,26 +193,26 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
   - Dilarang menggunakan skrip crawler yang mengambil fallback otomatis (`murls[0]`) dari mesin pencari web umum tanpa validasi domain resmi dan verifikasi visual.
   - Dilarang memasang foto non-kosmetik (seperti jok mobil, karabiner, poster, dokumen edaran dinas, buku, atau adegan drama) pada katalog kosmetik.
 - **PRINSIP KEJUJURAN MEDIA (HONEST PLACEHOLDER PRINCIPLE)**:
-  - Lebih baik membiarkan produk menampilkan status teks **"Foto belum tersedia"** (tanpa emoji) daripada menampilkan kemasan fisik yang salah atau menyesatkan. Ikon emoji pada placeholder ini telah dibersihkan secara tuntas pada Task 10.1 dan digantikan teks semantik.
+  - Lebih baik membiarkan produk menampilkan status teks **"Foto belum tersedia"** (tanpa emoji) daripada menampilkan kemasan fisik yang salah atau menyesatkan.
   - Pengguna memahami bentuk fisik asli produk di pasaran; menampilkan foto yang salah akan menghancurkan kepercayaan pengguna terhadap aplikasi.
 - **PROTOKOL VERIFIKASI PACKSHOT RESMI**:
   - Seluruh foto produk wajib bersumber dari katalog resmi (Female Daily / Official Store).
-  - Wajib diverifikasi secara visual melalui `browser_subagent` untuk memastikan gambar merupakan kemasan botol/tube/jar asli dari produk dan brand terkait.
+  - Wajib diverifikasi secara visual melalui browser nyata (§8) untuk memastikan gambar merupakan kemasan botol/tube/jar asli dari produk dan brand terkait.
 - **DILARANG MEMBUAT KLAIM STATUS TANPA AUDIT VISUAL**:
   - Agent dilarang mengklaim kumpulan foto "sudah beres" atau "foto asli" hanya berdasarkan jumlah file atau ukuran byte di disk.
   - Klaim keberhasilan foto produk hanya sah jika didukung oleh bukti audit sampel visual nyata.
 
 ## 15. Aturan Desain UI (Anti-Slop & Taste-Skill)
-- **Urutan prioritas aturan** bila bertentangan: `AGENTS.md` > `DESIGN.md` > anti-slop (`miqdadbadjuber/anti-slop`) > taste-skill (`Leonxlnx/taste-skill`).
-- **Jenis layar**: CHARM adalah *app screen*, bukan landing page. Pakai taste-skill `references/app-screens.md`; kelonggaran app screen (border 1px, label kecil, satu set ikon outline abu-abu) berlaku.
-- **Arah desain** ditulis di `DESIGN.md` (dibuat di Task 9.2). Setiap keputusan visual wajib punya alasan tertulis (anti-slop R-31). Sebelum `DESIGN.md` ada, jangan menambah gaya visual baru.
-- **Mode AFTER**: hanya temuan bernomor (F*, K*) di `NEXT_AND_ENHANCEMENT.md` yang dikerjakan. Temuan lain dicatat dulu, tidak langsung diperbaiki.
-- **Lokasi skill**: `.agents/skills/` (dipasang di Task 7.4). Folder output `.taste-skill/` tidak di-commit.
-- **Definisi selesai task UI** (semua wajib, dengan bukti):
+- **Urutan prioritas aturan** bila bertentangan: `AGENTS.md` > `docs/DESIGN.md` > anti-slop (`miqdadbadjuber/anti-slop`, skill `antislop` dan turunannya) > taste-skill (`Leonxlnx/taste-skill`, skill `taste-skill`).
+- **Jenis layar**: CHARM adalah *app screen*, bukan landing page. Pakai `./.agents/skills/taste-skill/references/app-screens.md`; kelonggaran app screen (border 1px, label kecil, satu set ikon outline abu-abu) berlaku.
+- **Arah desain** ditulis di `docs/DESIGN.md`. Setiap keputusan visual wajib punya alasan tertulis (anti-slop R-31); gaya baru di luar dokumen itu tidak boleh ditambahkan.
+- **Temuan desain**: selisih kode terhadap aturan dicatat bernomor (F1, F2, …) di `docs/DESIGN.md` §9 dan dikerjakan hanya lewat task di `docs/NEXT_AND_ENHANCEMENT.md`. Temuan baru dicatat dulu, tidak langsung diperbaiki.
+- **Lokasi skill**: `./.agents/skills/<nama>/SKILL.md` (lokasi discovery standar, tanpa `skills.json`; jangan buat folder `skills/` lain). Folder output `.taste-skill/` dan `graphify-out/` tidak di-commit.
+- **Definisi selesai task UI** (semua wajib, dengan bukti; skrip di `./.agents/skills/taste-skill/scripts/`):
   1. `lint.mjs --app` tanpa FAIL baru pada file yang disentuh.
   2. `inspect.mjs --app` 0 FAIL di lebar 1440, 768, dan 390 untuk layar yang disentuh.
-  3. Delivery Gate anti-slop: PASS/FAIL per butir dengan bukti.
-  4. Screenshot `browser_subagent` di ketiga lebar (§8).
+  3. Delivery Gate anti-slop (`./.agents/skills/antislop/SKILL.md`): PASS/FAIL per butir dengan bukti.
+  4. Screenshot browser nyata di ketiga lebar (§8).
 
 ## 16. Verifikasi Kriteria Selesai (Pelajaran Audit 2026-10-28)
 Aturan ini lahir dari audit lintas model: beberapa task ditandai `[x]` padahal kriteria tertulisnya belum terbukti.

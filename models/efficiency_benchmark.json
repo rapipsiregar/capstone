@@ -1,0 +1,18 @@
+{
+  "device": "cuda",
+  "brand_name": "Kleveru Organics",
+  "product_name": "Sea Buckthorn Cleansing Gel",
+  "product_total_reviews": 628,
+  "shap_evaluated_reviews": 25,
+  "shap_max_evals": 48,
+  "warmup_load_sec": 2.6561,
+  "indobert_plus_halal_total_sec": 2.5772,
+  "indobert_plus_halal_per_review_sec": 0.0041,
+  "live_partition_shap_sample_total_sec": 4.7989,
+  "live_partition_shap_per_review_sec": 0.192,
+  "combined_pipeline_per_review_sec": 0.1961,
+  "manual_baseline_sec_per_review": 45.0,
+  "estimated_manual_total_minutes": 471.0,
+  "estimated_charm_full_xai_total_minutes": 2.05,
+  "speedup_factor_vs_manual": 229.52
+}
