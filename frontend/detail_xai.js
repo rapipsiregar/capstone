@@ -3,7 +3,8 @@
  * Bottom Per-Review Trust Determiners) & 3-Level Hash Router (<= 256 LOC).
  */
 (function () {
-  const detailState = { brand: '', product: '', trust: '', claimOnly: false, page: 1 };
+  const detailState = { brand: '', product: '', trust: '', claimOnly: false, year: '', page: 1 };
+  let detailReqSeq = 0;
 
   function buildReviewReason(r, esc) {
     if (r.xai_summary) return esc(r.xai_summary);
@@ -28,7 +29,9 @@
 
   async function loadProductDetail() {
     const { esc, fmt, trustTag, maskAuthor, cleanSkinType, renderAspectTags, apiGet, renderPager } = window.CHARM;
+    const reqId = ++detailReqSeq;
     const list = document.getElementById('reviewList');
+    document.getElementById('productDimensionsPanel').hidden = false;
 
     document.getElementById('crumbProdBrandLink').textContent = detailState.brand || 'Brand';
     document.getElementById('crumbProdBrandLink').href = detailState.brand
@@ -42,9 +45,11 @@
     if (detailState.brand) qs.set('brand', detailState.brand);
     if (detailState.trust) qs.set('trust_filter', detailState.trust);
     if (detailState.claimOnly) qs.set('claim_only', 'true');
+    window.CHARM.setPeriodQuery(qs, detailState.year);
 
     try {
       const data = await apiGet(`/product-detail?${qs}`);
+      if (reqId !== detailReqSeq) return;
       const info = data.product_info;
 
       const brandHref = `#/brand?name=${encodeURIComponent(info.brand_name)}`;
@@ -53,15 +58,20 @@
       document.getElementById('crumbProdName').textContent = info.product_name;
       document.title = `${info.product_name} (${info.brand_name}) | CHARM`;
 
-      window.CHARM.renderProductHeader(info, data.umkm_advice);
-      window.CHARM.renderHalalConclusion(info, data.umkm_advice);
-      window.CHARM.renderProductDimensions(info.trust_dimensions || [], info.total_reviews);
+      window.CHARM.fillPeriodOptions(data.period.available_years, detailState.year);
+      if (info.total_reviews) {
+        window.CHARM.renderProductHeader(info, data.umkm_advice);
+        window.CHARM.renderHalalConclusion(info, data.umkm_advice);
+        window.CHARM.renderProductDimensions(info.trust_dimensions || [], info.total_reviews);
+      } else {
+        window.CHARM.renderEmptyPeriod(info, detailState.year, () => { Object.assign(detailState, { year: '', page: 1 }); loadProductDetail(); });
+      }
 
       document.getElementById('productReviewsHeading').textContent =
         `Daftar Ulasan Pembeli Produk Ini (${fmt(data.filtered_reviews_count)} Ulasan)`;
 
       if (!data.reviews || !data.reviews.length) {
-        list.innerHTML = '<div class="state-box">Tidak ada ulasan yang cocok dengan saringan ini.</div>';
+        list.innerHTML = `<div class="state-box">${info.total_reviews ? 'Tidak ada ulasan yang cocok dengan saringan ini.' : 'Belum ada ulasan pada periode ini.'}</div>`;
         renderPager('reviewPager', 1, 0, '', () => {});
         return;
       }
@@ -89,6 +99,7 @@
         loadProductDetail();
       });
     } catch (err) {
+      if (reqId !== detailReqSeq) return;
       window.CHARM.renderProductDimensionsError(err.message, loadProductDetail);
       list.innerHTML = `<div class="state-box"><span>Gagal memuat rincian produk (${esc(err.message)}).</span><button type="button" class="btn btn-outline" id="btnRetryProd">Coba Lagi</button></div>`;
       document.getElementById('btnRetryProd')?.addEventListener('click', loadProductDetail);
@@ -110,7 +121,8 @@
       const nextBrand = params.get('brand') || '';
       const nextProd = params.get('product') || '';
       if (detailState.brand !== nextBrand || detailState.product !== nextProd) {
-        Object.assign(detailState, { brand: nextBrand, product: nextProd, trust: '', claimOnly: false, page: 1 });
+        Object.assign(detailState, { brand: nextBrand, product: nextProd, trust: '', claimOnly: false, year: '', page: 1 });
+        document.getElementById('selPeriod').value = '';
         document.getElementById('selDetailTrust').value = '';
         document.getElementById('chkDetailClaim').checked = false;
       }
@@ -141,6 +153,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     window.CHARM.initDialogAndForms();
+    document.getElementById('selPeriod').addEventListener('change', e => {
+      Object.assign(detailState, { year: e.target.value, page: 1 });
+      loadProductDetail();
+    });
     document.getElementById('selDetailTrust').addEventListener('change', e => {
       detailState.trust = e.target.value;
       detailState.page = 1;

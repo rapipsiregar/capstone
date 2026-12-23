@@ -3,6 +3,7 @@ Compact REST API Routes for CHARM Halal Cosmetics Trust & UMKM Dashboard.
 Thin FastAPI handlers delegating business logic to backend/services/ (<= 256 LOC).
 """
 
+from datetime import date
 import json
 import os
 import re
@@ -144,12 +145,13 @@ def list_products(
 def get_product_detail(
     product: str = Query(..., min_length=1), brand: Optional[str] = Query(None), trust_filter: Optional[str] = Query(None),
     halal_only: bool = Query(False), claim_only: bool = Query(False), page: int = Query(1, ge=1), limit: int = Query(8, ge=1, le=50),
+    start_date: Optional[date] = Query(None), end_date: Optional[date] = Query(None),
 ) -> Dict[str, Any]:
     """Level 3 Product endpoint: returns product trust & Halal/BPOM conclusions plus individual reviews."""
     return build_product_detail_response(
         get_catalog_df(), product=product, brand=brand, trust_filter=trust_filter, halal_only=halal_only,
         claim_only=claim_only, page=page, limit=limit, model_dir=MODEL_DIR_PATH, shap_cache_file=SHAP_CACHE_FILE,
-        resolve_photo_fn=resolve_photo,
+        resolve_photo_fn=resolve_photo, start_date=start_date, end_date=end_date,
     )
 
 

@@ -3,6 +3,7 @@ Product Detail Assembly & New Product Review Ingestion Service.
 Keeps backend/api/routes.py thin while serving Level 3 product analytics and POST /products (<= 256 LOC).
 """
 
+from datetime import date
 import os
 import time
 from typing import Any, Callable, Dict, List, Optional
@@ -14,6 +15,7 @@ from backend.services.aspect_summary import build_review_aspect_tags, summarize_
 from backend.services.catalog_inference import predict_review_columns
 from backend.services.communication_aspects import extract_review_communication_aspects
 from backend.services.halal_detector import analyze_halal_and_safety_sentences
+from backend.services.period_filter import available_years, filter_period
 from backend.services.preprocessor import normalize_text_key, preprocess_text_advanced
 from backend.services.sentiment_annotator import assign_text_sentiment_label
 from backend.services.sentiment_summary import dominant_aspect, stored_confidence, summarize_sentiment
@@ -36,6 +38,8 @@ def build_product_detail_response(
     model_dir: str,
     shap_cache_file: str,
     resolve_photo_fn: Callable[[str, str], Optional[str]],
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
 ) -> Dict[str, Any]:
     """Assembles Level 3 product trust conclusions, Halal/BPOM summary, UMKM advice, and paginated reviews."""
     sub = df[df["nama_produk"].astype(str).str.strip().str.lower() == product.strip().lower()]
@@ -46,8 +50,9 @@ def build_product_detail_response(
     if sub.empty:
         raise HTTPException(status_code=404, detail="Produk tidak ditemukan di katalog.")
 
-    total_all = len(sub)
     b_str, p_str, c_str = str(sub["merek_umkm"].iloc[0]), str(sub["nama_produk"].iloc[0]), str(sub["kategori_produk"].iloc[0])
+    sub = filter_period(sub, start_date, end_date)
+    total_all = len(sub)
     drivers = aggregate_shap_drivers(sub["teks_ulasan_mentah"].dropna().astype(str).tolist(), cache_path=shap_cache_file, vocabulary=reason_vocabulary(familiar_words(df), b_str, p_str))
     trust_dimensions = summarize_product_dimensions(sub)
     halal_rows = sub[sub["ada_kalimat_halal"].fillna(False).astype(bool)]
@@ -92,7 +97,7 @@ def build_product_detail_response(
         "status": "success",
         "product_info": {
             "brand_name": b_str, "product_name": p_str, "category_name": c_str, "total_reviews": total_all,
-            "avg_rating": round(float(sub["rating_bintang"].mean() or 5.0), 2),
+            "avg_rating": round(float(sub["rating_bintang"].mean()), 2) if total_all else None,
             **summarize_trust(sub), **summarize_sentiment(sub),
             "dominant_aspect": dominant_aspect(trust_dimensions, total_all),
             "halal_sentence_count": int(len(halal_rows)),
@@ -103,6 +108,7 @@ def build_product_detail_response(
             "photo": resolve_photo_fn(b_str, p_str),
             "trust_dimensions": trust_dimensions,
         },
+        "period": {"start_date": start_date, "end_date": end_date, "available_years": available_years(df)},
         "shap_drivers": drivers,
         "umkm_advice": generate_product_umkm_advice(sub, drivers, dimension_summary=trust_dimensions),
         "filtered_reviews_count": len(view_df),

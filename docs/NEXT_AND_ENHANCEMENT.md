@@ -85,8 +85,9 @@ Dokumen rencana aktif (**TODO** / *checkpoint* lintas sesi) proyek CHARM, Capsto
 - [x] **Task 4.2: Ringkasan sentimen & skor keyakinan (setelah 4.1)**: tampilkan proporsi positif, netral, dan negatif serta aspek paling dominan di halaman produk, dan skor keyakinan pada kartu ulasan dengan keterangan bahwa itu keyakinan sistem, bukan tingkat kepercayaan publik (CD-2 §2).
   - *Kriteria selesai:* seluruh angka berasal dari API; definisi selesai UI (`../AGENTS.md` §15) terpenuhi di 1440, 768, dan 390.
   - *Bukti (2026-12-23):* proporsi sentimen, aspek paling dibahas, dan keyakinan per ulasan di API terbukti sama dengan kolom prediksi (`../tests/test_sentiment_summary.py`), dan angka di layar sama dengan API di 1440, 768, dan 390 (`../tests/test_ui_sentiment.py`). Keterangan "bukan tingkat kepercayaan publik" tampil di atas daftar ulasan. `lint.mjs` dan `inspect.mjs` 0 FAIL. Bukti: `./log/bukti/4.2-*.jpg`, `./log/2026-12-23-1225-4.2.md`.
-- [ ] **Task 4.3: Filter periode ulasan**: tambahkan filter periode di halaman produk memakai `waktu_timestamp` (data tersedia Mei 2016 sampai Desember 2026).
+- [x] **Task 4.3: Filter periode ulasan**: tambahkan filter periode di halaman produk memakai `waktu_timestamp` (data tersedia Mei 2016 sampai Desember 2026).
   - *Kriteria selesai:* ringkasan, grafik, dan daftar ulasan berubah konsisten mengikuti periode; periode tanpa ulasan menampilkan status kosong yang jujur; definisi selesai UI terpenuhi.
+  - *Bukti (2026-12-23):* ringkasan, grafik, dan daftar diuji untuk seluruh tahun katalog pada satu produk dan jumlahnya sama dengan total (`../tests/test_period_filter.py`); perubahan di layar dan periode kosong diuji di 1440, 768, dan 390 (`../tests/test_ui_period.py`). `lint.mjs` dan `inspect.mjs` 0 FAIL. Bukti: `./log/bukti/4.3-*.jpg`, `./log/2026-12-23-1230-4.3.md`.
 
 ### 5. Bukti Kelayakan & Pengujian Pengguna
 - [ ] **Task 5.1: Registri bukti Halal & UMKM kelima brand**: catat nomor sertifikat BPJPH, tanggal cek, sumber, dan dasar skala UMKM (UU 20/2008, PP 7/2021) untuk tiap brand.

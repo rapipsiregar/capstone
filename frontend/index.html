@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261223h">
-  <link rel="stylesheet" href="./product.css?v=20261223h">
+  <link rel="stylesheet" href="./style.css?v=20261223i">
+  <link rel="stylesheet" href="./product.css?v=20261223i">
 </head>
 <body>
   <header class="topbar">
@@ -102,6 +102,10 @@
         <span id="crumbProdName" class="crumb-current">Produk</span>
       </nav>
 
+      <div class="period-bar">
+        <label for="selPeriod">Periode ulasan</label>
+        <select id="selPeriod" name="period"><option value="">Semua periode</option></select>
+      </div>
       <div id="productHeader" class="panel product-head no-photo"></div>
       <div id="productConclusions" class="conclusion-grid"></div>
       <article id="productDimensionsPanel" class="panel dim-panel"></article>
@@ -126,11 +130,12 @@
     </section>
   </main>
 
-  <script src="./app.js?v=20261223h"></script>
-  <script src="./dimension_chart.js?v=20261223h"></script>
-  <script src="./product_summary.js?v=20261223h"></script>
-  <script src="./product_sentiment.js?v=20261223h"></script>
-  <script src="./review_words.js?v=20261223h"></script>
-  <script src="./detail_xai.js?v=20261223h"></script>
+  <script src="./app.js?v=20261223i"></script>
+  <script src="./dimension_chart.js?v=20261223i"></script>
+  <script src="./product_summary.js?v=20261223i"></script>
+  <script src="./product_sentiment.js?v=20261223i"></script>
+  <script src="./period_filter.js?v=20261223i"></script>
+  <script src="./review_words.js?v=20261223i"></script>
+  <script src="./detail_xai.js?v=20261223i"></script>
 </body>
 </html>

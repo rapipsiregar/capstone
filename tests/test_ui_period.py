@@ -1,0 +1,55 @@
+"""Real-browser tests for the review period filter on the product page (Task 4.3)."""
+
+import json
+from urllib.parse import quote
+from urllib.request import urlopen
+
+import pytest
+
+from tests.conftest import WIDTHS
+from tests.test_ui_media import assert_no_overflow_or_errors
+
+QUERY = f"brand={quote('Envygreen')}&product={quote('Comedo Mask')}"
+ROUTE = f"#/product?{QUERY}"
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_summary_chart_and_list_change_together(open_page, live_url, width) -> None:
+    with urlopen(f"{live_url}api/v1/product-detail?{QUERY}&start_date=2020-01-01&end_date=2020-12-31") as res:
+        wanted = json.load(res)
+    total = wanted["product_info"]["total_reviews"]
+    page = open_page(ROUTE, width)
+    assert page.locator("#selPeriod option").all_inner_texts()[1:] == [f"Tahun {y}" for y in wanted["period"]["available_years"]]
+    assert page.locator("#selPeriod").bounding_box()["height"] >= 44
+    page.select_option("#selPeriod", "2020")
+    page.wait_for_function("n => document.querySelector('.product-title .muted').textContent.includes(n)", arg=f"{total} ulasan")
+    page.wait_for_function("n => document.querySelector('#productReviewsHeading').textContent.includes(n)", arg=f"({total} Ulasan)")
+    assert f"pada {total} ulasan" in page.inner_text("#productDimensionsPanel .panel-head")
+    first_dimension = wanted["product_info"]["trust_dimensions"][0]["discussed_count"]
+    assert f"Dibahas pada {first_dimension} ulasan" in page.locator(".dim-meta").first.inner_text()
+    assert page.input_value("#selPeriod") == "2020"
+    assert_no_overflow_or_errors(page)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_period_without_reviews_is_honest_and_reversible(open_page, width) -> None:
+    page = open_page(ROUTE, width)
+    page.select_option("#selPeriod", "2017")
+    page.wait_for_selector("#emptyPeriod")
+    assert "Belum ada ulasan Comedo Mask pada tahun 2017" in page.inner_text("#emptyPeriod")
+    assert not page.locator("#productDimensionsPanel").is_visible() and page.locator("#productConclusions .panel").count() == 0
+    assert "Belum ada ulasan pada periode ini" in page.inner_text("#reviewList")
+    assert "null" not in page.inner_text("#viewProduct") and "NaN" not in page.inner_text("#viewProduct")
+    assert_no_overflow_or_errors(page)
+    page.click("#btnAllPeriods")
+    page.wait_for_selector(".product-verdict")
+    assert page.input_value("#selPeriod") == "" and page.locator("#productDimensionsPanel").is_visible()
+
+
+def test_period_resets_when_another_product_is_opened(open_page) -> None:
+    page = open_page(ROUTE, 1440)
+    page.select_option("#selPeriod", "2020")
+    page.wait_for_function("document.querySelector('.product-title .muted').textContent.includes('33 ulasan')")
+    page.evaluate("location.hash = '#/product?brand=Raiku%20Beauty&product=Pressed%20Powder'")
+    page.wait_for_function("document.querySelector('#productHeader h1').textContent === 'Pressed Powder' && document.querySelector('.product-verdict')")
+    assert page.input_value("#selPeriod") == "" and "591 ulasan" in page.inner_text(".product-title .muted")

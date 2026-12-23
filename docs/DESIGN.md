@@ -74,6 +74,8 @@ Panel ini mengimplementasikan tata letak **Zona 3** pada `./wireframe/kerangka_p
 
 6. **Panel Sentimen & Aspek yang Paling Dibahas (`../frontend/product_sentiment.js`):** berdampingan dengan panel Halal/BPOM di 1440 dan menumpuk di 768 ke bawah, dengan tinggi yang sama agar tepi baris rata. Warna mengikuti tingkat kepercayaan (hijau, oker, merah) dan selalu disertai nama kelas. *Alasan:* keduanya sama-sama ringkasan isi ulasan, jadi bisa dibandingkan dalam satu pandangan. Keyakinan sistem ditulis sebagai teks kecil di kartu ulasan, bukan lencana, supaya tidak terbaca sebagai tingkat kepercayaan publik.
 
+7. **Pilihan Periode Ulasan (`../frontend/period_filter.js`):** ditempatkan di atas panel produk, bukan di samping saringan ulasan. *Alasan:* periode mengubah ringkasan, grafik, dan daftar sekaligus, sedangkan saringan di bawah hanya mengubah daftar. Tahun tanpa ulasan tetap bisa dipilih dan menampilkan status kosong dengan tombol kembali.
+
 ## 5. Tipografi & Skala Ukuran Ketat
 
 - **Tipografi tunggal layar kerja:** `Inter` (Google Fonts) dengan fallback `system-ui, sans-serif`; seluruh angka statistik, persentase, dan rincian aspek wajib memakai `font-variant-numeric: tabular-nums`. *Alasan:* keterbacaan tinggi pada tabel angka padat dan keseragaman lebar digit saat membandingkan positif vs keluhan.
