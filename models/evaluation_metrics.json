@@ -55,10 +55,47 @@
     "target_85_met": true,
     "xai_fidelity": {
       "xai_method": "PartitionSHAP",
-      "num_evaluated": 120,
+      "num_sampled": 400,
+      "num_explained": 400,
+      "top_k": 5,
+      "max_evals": 48,
+      "random_repeats": 5,
+      "seed": 42,
+      "num_scored": 400,
+      "comprehensiveness": 0.3124,
+      "sufficiency": 0.058,
+      "random_removal_drop": 0.0465,
+      "beats_random": true,
+      "beats_random_rate": 0.7925,
       "coverage_rate": 1.0,
-      "mean_confidence_drop": 0.4916,
-      "positive_faithfulness_rate": 0.8667
+      "coverage_definition": "ulasan dengan sedikitnya satu kata yang disorot di dashboard",
+      "per_label": {
+        "Low Trust": {
+          "num_scored": 15,
+          "comprehensiveness": 0.7038,
+          "sufficiency": -0.088,
+          "random_removal_drop": 0.2144,
+          "beats_random": true,
+          "beats_random_rate": 0.9333
+        },
+        "Moderate Trust": {
+          "num_scored": 89,
+          "comprehensiveness": 0.5153,
+          "sufficiency": 0.1714,
+          "random_removal_drop": 0.0736,
+          "beats_random": true,
+          "beats_random_rate": 0.7865
+        },
+        "High Trust": {
+          "num_scored": 296,
+          "comprehensiveness": 0.2316,
+          "sufficiency": 0.0313,
+          "random_removal_drop": 0.0299,
+          "beats_random": true,
+          "beats_random_rate": 0.7872
+        }
+      },
+      "coverage_target_met": true
     }
   },
   "sentiment": {
@@ -114,6 +151,209 @@
         "support": 3548
       }
     },
-    "target_85_met": false
+    "target_85_met": false,
+    "xai_fidelity": {
+      "xai_method": "PartitionSHAP",
+      "num_sampled": 400,
+      "num_explained": 400,
+      "top_k": 5,
+      "max_evals": 48,
+      "random_repeats": 5,
+      "seed": 42,
+      "num_scored": 400,
+      "comprehensiveness": 0.1549,
+      "sufficiency": 0.0315,
+      "random_removal_drop": 0.0224,
+      "beats_random": true,
+      "beats_random_rate": 0.9025,
+      "coverage_rate": 1.0,
+      "coverage_definition": "ulasan dengan sedikitnya satu kata yang disorot di dashboard",
+      "per_label": {
+        "Negatif": {
+          "num_scored": 7,
+          "comprehensiveness": 0.3855,
+          "sufficiency": -0.143,
+          "random_removal_drop": 0.1843,
+          "beats_random": true,
+          "beats_random_rate": 0.7143
+        },
+        "Netral": {
+          "num_scored": 31,
+          "comprehensiveness": 0.2828,
+          "sufficiency": 0.365,
+          "random_removal_drop": 0.0763,
+          "beats_random": true,
+          "beats_random_rate": 0.7097
+        },
+        "Positif": {
+          "num_scored": 362,
+          "comprehensiveness": 0.1395,
+          "sufficiency": 0.0063,
+          "random_removal_drop": 0.0146,
+          "beats_random": true,
+          "beats_random_rate": 0.9227
+        }
+      },
+      "coverage_target_met": true
+    }
+  },
+  "aspect": {
+    "model_name": "indobenchmark/indobert-base-p1 (fine-tuned, single-task)",
+    "model_dir": "models/indobert_aspect",
+    "loss_function": "Binary Focal Loss (Persamaan 6)",
+    "label_source": "silver label dari rubrik teks, bukan label manusia",
+    "splits_dir": "data/used/splits",
+    "num_test_samples": 3896,
+    "labels": [
+      "Kualitas",
+      "Keamanan",
+      "BPOM",
+      "Kehalalan",
+      "Sertifikasi Halal",
+      "Klaim Produk",
+      "Transparansi Informasi"
+    ],
+    "accuracy": 0.9859,
+    "accuracy_definition": "1 - Hamming Loss",
+    "hamming_loss": 0.0141,
+    "exact_match_ratio": 0.9066,
+    "macro_precision": 0.8146,
+    "macro_recall": 0.8192,
+    "macro_f1": 0.8164,
+    "per_class": {
+      "Kualitas": {
+        "precision": 0.9458,
+        "recall": 0.9973,
+        "f1": 0.9708,
+        "support": 3672,
+        "threshold": 0.32,
+        "stable": true
+      },
+      "Keamanan": {
+        "precision": 0.884,
+        "recall": 0.8548,
+        "f1": 0.8692,
+        "support": 544,
+        "threshold": 0.63,
+        "stable": true
+      },
+      "BPOM": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "f1": 0.9744,
+        "support": 20,
+        "threshold": 0.81,
+        "stable": false
+      },
+      "Kehalalan": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 5,
+        "threshold": 0.94,
+        "stable": false
+      },
+      "Sertifikasi Halal": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5,
+        "threshold": 0.68,
+        "stable": false
+      },
+      "Klaim Produk": {
+        "precision": 0.9222,
+        "recall": 1.0,
+        "f1": 0.9595,
+        "support": 83,
+        "threshold": 0.43,
+        "stable": true
+      },
+      "Transparansi Informasi": {
+        "precision": 0.9505,
+        "recall": 0.932,
+        "f1": 0.9412,
+        "support": 103,
+        "threshold": 0.705,
+        "stable": true
+      }
+    },
+    "target_85_met": false,
+    "xai_fidelity": {
+      "xai_method": "PartitionSHAP",
+      "num_sampled": 400,
+      "num_explained": 400,
+      "top_k": 5,
+      "max_evals": 48,
+      "random_repeats": 5,
+      "seed": 42,
+      "num_scored": 465,
+      "comprehensiveness": 0.1512,
+      "sufficiency": 0.0384,
+      "random_removal_drop": 0.0251,
+      "beats_random": true,
+      "beats_random_rate": 0.8796,
+      "coverage_rate": 1.0,
+      "coverage_definition": "ulasan dengan sedikitnya satu kata yang disorot di dashboard",
+      "per_label": {
+        "Kualitas": {
+          "num_scored": 396,
+          "comprehensiveness": 0.0776,
+          "sufficiency": 0.0377,
+          "random_removal_drop": 0.0178,
+          "beats_random": true,
+          "beats_random_rate": 0.8687
+        },
+        "Keamanan": {
+          "num_scored": 49,
+          "comprehensiveness": 0.5699,
+          "sufficiency": 0.0062,
+          "random_removal_drop": 0.0679,
+          "beats_random": true,
+          "beats_random_rate": 0.9592
+        },
+        "BPOM": {
+          "num_scored": 3,
+          "comprehensiveness": 0.3166,
+          "sufficiency": 0.4731,
+          "random_removal_drop": 0.0577,
+          "beats_random": true,
+          "beats_random_rate": 0.6667
+        },
+        "Kehalalan": {
+          "num_scored": 0,
+          "comprehensiveness": null,
+          "sufficiency": null,
+          "random_removal_drop": null,
+          "beats_random": false,
+          "beats_random_rate": null
+        },
+        "Sertifikasi Halal": {
+          "num_scored": 0,
+          "comprehensiveness": null,
+          "sufficiency": null,
+          "random_removal_drop": null,
+          "beats_random": false,
+          "beats_random_rate": null
+        },
+        "Klaim Produk": {
+          "num_scored": 7,
+          "comprehensiveness": 0.6988,
+          "sufficiency": 0.0807,
+          "random_removal_drop": 0.0878,
+          "beats_random": true,
+          "beats_random_rate": 1.0
+        },
+        "Transparansi Informasi": {
+          "num_scored": 10,
+          "comprehensiveness": 0.5814,
+          "sufficiency": 0.062,
+          "random_removal_drop": 0.0519,
+          "beats_random": true,
+          "beats_random_rate": 0.9
+        }
+      },
+      "coverage_target_met": true
+    }
   }
 }

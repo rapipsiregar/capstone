@@ -1,0 +1,78 @@
+{
+  "target": "aspect",
+  "base_model": "indobenchmark/indobert-base-p1",
+  "splits_dir": "data/used/splits",
+  "label_source": "silver label dari rubrik teks, bukan label manusia",
+  "train_samples": 15187,
+  "train_samples_5_brands": 13633,
+  "train_samples_archive": 1554,
+  "val_samples": 1948,
+  "loss_function": "Binary Focal Loss (Persamaan 6)",
+  "class_weights": {
+    "Kualitas": 0.0653,
+    "Keamanan": 4.998,
+    "BPOM": 10.8371,
+    "Kehalalan": 33.6735,
+    "Sertifikasi Halal": 102.3129,
+    "Klaim Produk": 37.1583,
+    "Transparansi Informasi": 25.4582
+  },
+  "optimizer": "AdamW",
+  "max_length": 128,
+  "learning_rate": 2e-05,
+  "batch_size": 16,
+  "dropout": 0.3,
+  "gamma": 2.0,
+  "min_epochs": 3,
+  "max_epochs": 5,
+  "patience": 1,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "max_grad_norm": 1.0,
+  "seed": 42,
+  "epochs_run": 3,
+  "best_epoch": 2,
+  "best_val_macro_f1": 0.9378,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.14017,
+      "val_accuracy": 0.9836,
+      "val_macro_f1": 0.8973,
+      "duration_sec": 244.8
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.04774,
+      "val_accuracy": 0.9876,
+      "val_macro_f1": 0.9378,
+      "duration_sec": 223.9
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.02636,
+      "val_accuracy": 0.988,
+      "val_macro_f1": 0.9366,
+      "duration_sec": 224.2
+    }
+  ],
+  "training_time_sec": 692.9,
+  "thresholds": {
+    "Kualitas": 0.32,
+    "Keamanan": 0.63,
+    "BPOM": 0.81,
+    "Kehalalan": 0.94,
+    "Sertifikasi Halal": 0.68,
+    "Klaim Produk": 0.43,
+    "Transparansi Informasi": 0.705
+  },
+  "val_support": {
+    "Kualitas": 1843,
+    "Keamanan": 246,
+    "BPOM": 11,
+    "Kehalalan": 1,
+    "Sertifikasi Halal": 1,
+    "Klaim Produk": 46,
+    "Transparansi Informasi": 51
+  }
+}
