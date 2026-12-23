@@ -88,9 +88,12 @@ async function loadHomeBrands() {
     grid.innerHTML = data.brands.map((b, idx) => {
       const href = `#/brand?name=${encodeURIComponent(b.brand_name)}`;
       const cats = (b.top_categories && b.top_categories.length) ? b.top_categories.join(', ') : 'Kosmetik Halal';
-      const logoHtml = b.logo ? `<img class="brand-logo" src="${esc(b.logo)}" alt="Logo ${esc(b.brand_name)}" width="56" height="56"${idx < 2 ? ' fetchpriority="high"' : ''}>` : '';
+      const logoHtml = b.logo
+        ? `<img class="brand-logo" src="${esc(b.logo)}" alt="Logo ${esc(b.brand_name)}"${idx < 2 ? ' fetchpriority="high"' : ''}>`
+        : '<span class="muted">Logo belum tersedia</span>';
       return `<a class="brand-card" href="${esc(href)}">
-        <div class="brand-card-head">${logoHtml}<div><h2>${esc(b.brand_name)}</h2><p class="brand-card-cats">${esc(cats)}</p></div></div>
+        <div class="brand-logo-area">${logoHtml}</div>
+        <div class="brand-card-head"><h2>${esc(b.brand_name)}</h2><p class="brand-card-cats">${esc(cats)}</p></div>
         <div class="brand-card-stats"><span><strong>${fmt(b.product_count)}</strong> produk</span><span><strong>${fmt(b.review_count)}</strong> ulasan</span></div>
       </a>`;
     }).join('');

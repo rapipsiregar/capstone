@@ -181,6 +181,7 @@ Every run of "e"/"enhance" or "n"/"next"/"n{x}" must produce its own log file in
 - **HANYA DATA ASLI, REAL, DAN TIDAK DUPLIKAT**:
   - Seluruh pipeline NLP, dataset splitting (train/val/test), pelatihan model IndoBERT, evaluasi metrik, serta visualisasi dashboard **WAJIB 100% menggunakan data asli (real), otentik, dan bersih tanpa duplikasi**.
   - Sumber data empiris aktif proyek ini adalah **`./data/used/raw/cosmetics_reviews_umkm.csv`** (`19.485` ulasan lengkap hasil penarikan penuh Opsi 1B untuk `5` brand UMKM fokus bersertifikat Halal & BPOM: `Roro Mendut`, `Envygreen`, `Raiku Beauty`, `Bio Beauty Lab`, `Kleveru Organics`, mencakup `190` produk lintas `38` kategori per 2026-12-23; dataset lokal awal `340.993` baris diarsipkan terisolasi di `./data/archive/`) serta ulasan riil produk baru yang ditambahkan pengguna (`POST /api/v1/products`). Data tanpa nama produk & brand atau merek global/asing dilarang digunakan.
+  - **Pengecualian arsip (disetujui user 2026-12-23):** ulasan brand lain di `./data/archive/` boleh dipakai **hanya sebagai data latih**. Dilarang masuk ke data validasi, data uji, katalog, API, maupun UI; UI web tetap 5 brand UMKM.
 
 ## 13. Larangan Keras Hardcoding Data & Komponen (Strict Dynamic Data Protocol)
 - **DILARANG KERAS MENG-HARDCODE DATA DI FRONTEND / BACKEND**:
