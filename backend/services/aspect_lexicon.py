@@ -34,11 +34,6 @@ CONTRAST_CONJ_RE = re.compile(
     re.IGNORECASE,
 )
 PRE_CONTRAST_NEG_RE = re.compile(r"\b(?:tidak|tdk|tak|gak|ga|gk|ngga|nggak|enggak|bukan)\s*$", re.IGNORECASE)
-NEG_PREFIX_RE = re.compile(
-    r"\b(?:tidak|tdk|tak|gak|ga|gk|ngga|nggak|enggak|engga|bukan|tanpa|bebas|anti|no|non|free|minim|"
-    r"gabikin|gakbikin|nggabikin|aman\s+dari|belum\s+pernah|dulu|sebelumnya)\b[^.!?;]{0,36}$",
-    re.IGNORECASE,
-)
 
 # Frasa pengiriman/pengemasan bukan aspek Tabel 3.1; dipakai agar "packing aman" tidak terbaca sebagai Keamanan.
 PACKING_DELIVERY_RE = re.compile(
@@ -100,6 +95,7 @@ INFO_CONCERN_RE = re.compile(
 KEAMANAN_ADVERSE_RE = re.compile(
     r"\b(?:breakout|bruntusan|beruntusan|iritasi|alergi|gatal|gatel|perih|cekit|nyelekit|terbakar|bengkak|ruam|"
     r"komedoan|muncul\s+komedo|menyumbat\s+pori|clog(?:ged)?\s+pores?|jerawatan|muncul\s+jerawat|jerawat\s+(?:makin|nambah)|"
+    r"(?:malah|tumbuh|timbul|jadi|jd)\s+(?:(?:jadi|jd|muncul|timbul|tumbuh|banyak)\s+)?jerawat|"
     r"(?:kulit|wajah|muka|pipi|mata)\s+(?:panas|mengelupas|ngelupas|merah|kemerahan)|"
     r"bikin\s+(?:panas|mengelupas|ngelupas|merah|kemerahan)|merkuri|mercury|hidrokuinon|hydroquinone|steroid|"
     r"etiket\s+biru|bahan\s+(?:berbahaya|keras)|krim\s+abal|abal-abal|produk\s+palsu|barang\s+(?:palsu|kw)|efek\s+samping)\b",
@@ -120,21 +116,23 @@ KUALITAS_RE = re.compile(
     r"mencerahkan|cerah(?:an)?|glowing|kenyal|plumpy|segar|seger|adem|calming|soothing|menenangkan|membersihkan|bersih|"
     r"mengangkat\s+(?:kotoran|debu|sel\s+kulit\s+mati|makeup)|tahan\s+lama|kurang\s+tahan|awet|luntur|transferproof|"
     r"coverage(?:nya)?|pigmented|oksidasi|cakey|patchy|white\s*cast|tone\s*up|warna(?:nya)?|shade(?:nya)?|wangi(?:nya)?|"
-    r"aroma(?:nya)?|bau(?:nya)?|aplikator(?:nya)?|pump(?:nya)?|spray(?:nya)?|packaging(?:nya)?|kemasan(?:nya)?|"
+    r"aroma(?:nya)?|bau(?:nya)?|aplikator(?:nya)?|pump(?:nya)?|spray(?:nya)?|"
     r"ampuh|efektif|manjur|ngaruh|bagus|cocok|nyaman|worth\s+it|gentle)\b",
     re.IGNORECASE,
 )
 KUALITAS_INHERENT_NEG_RE = re.compile(
     r"\b(?:lengket|greasy|berat\s+di\s+kulit|kering\s+ketarik|ketarik|kusam|luntur|oksidasi|cakey|patchy|dempul|"
     r"white\s*cast|menggumpal|bau\s+(?:menyengat|aneh|kimia|ganggu)|pump(?:nya)?\s+macet|biasa\s+saja|biasa\s+aja|"
-    r"b\s+aja|so\s+so|zonk|mengecewakan|kecewa|boros)\b",
+    r"b\s+aja|(?<!so\s)so\s+so(?!\s+(?:so|in|much|good|love|happy|nice))|zonk|mengecewakan|kecewa|boros)\b",
     re.IGNORECASE,
 )
 KUALITAS_NEGATED_POS_RE = re.compile(
     r"\b(?:kurang|tidak|tdk|tak|gak|ga|gk|ngga|nggak|enggak|belum|blm)\s+(?:begitu\s+|terlalu\s+)?"
     r"(?:tahan(?:\s+lama)?|awet|lembap|lembab|melembapkan|melembabkan|mencerahkan|cerah|meresap|menyerap|nyerap|"
     r"halus|lembut|ringan|pigmented|coverage|ampuh|efektif|manjur|ngaruh|ngefek|bagus|cocok|nyaman|worth\s+it|oke|maksimal|nampol|suka|puas)\b"
-    r"|\b(?:agak|terlalu)\s+(?:keras|kasar|kental|cair|kering|berminyak|lengket|berat|lama|mahal|menyengat|bau)\b"
+    r"|\b(?:agak|terlalu)\s+(?:keras|kasar|kering|berminyak|lengket|berat|menyengat|bau|"
+    r"lama\s+(?:meresap|menyerap|nyerap|nyerep|kering))\b|\bterlalu\s+(?:kental|cair)\b"
+    r"|\b(?:meresap|menyerap|nyerap|nyerep)(?:nya)?\s+(?:(?:juga|agak|lumayan|cukup)\s+)*lama\b"
     r"|\bcepat\s+(?:hilang|luntur|pudar|habis|minyak(?:an)?)\b",
     re.IGNORECASE,
 )

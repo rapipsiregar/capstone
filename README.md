@@ -27,6 +27,7 @@ Kosmetik Halal/
 │   └── services/
 │       ├── __init__.py
 │       ├── aspect_lexicon.py           # Pemetaan baku Tabel 3.1 & leksikon regex 7 aspek komunikasi
+│       ├── aspect_polarity.py          # Pembeda keluhan produk vs kondisi kulit awal, membaik, atau negasi
 │       ├── catalog_queries.py          # Query direktori brand, daftar produk & penjelasan bahasa UMKM
 │       ├── communication_aspects.py    # Pemecah klausa kontras, arah 7 aspek, agregator 3 dimensi, & tag
 │       ├── preprocessor.py             # Cleaning teks, emotikon -> kata, typo & slang

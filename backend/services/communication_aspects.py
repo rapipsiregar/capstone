@@ -12,19 +12,17 @@ from backend.services.aspect_lexicon import (
     ACNE_EFFICACY_RE, ALL_COMMUNICATION_ASPECTS, ALL_DIMENSIONS, ASPECT_TO_DIMENSION,
     CONTRAST_CONJ_RE, DIMENSION_SPECS, HALAL_CERT_RE, INFO_CONCERN_RE, KEAMANAN_ADVERSE_RE,
     KEAMANAN_SAFE_RE, KLAIM_CONCERN_RE, KLAIM_PRODUK_RE, KUALITAS_INHERENT_NEG_RE,
-    KUALITAS_NEGATED_POS_RE, KUALITAS_RE, NEG_PREFIX_RE, NEGATED_OVERCLAIM_RE,
+    KUALITAS_NEGATED_POS_RE, KUALITAS_RE, NEGATED_OVERCLAIM_RE,
     PACKING_DELIVERY_RE, PRE_CONTRAST_NEG_RE, TRANSPARANSI_INFO_RE,
+)
+from backend.services.aspect_polarity import (
+    STOPPED_USE_RE, adverse_blames_product, flaw_blames_product, is_negated, weak_praise_blames_product,
 )
 from backend.services.halal_detector import (
     BPOM_AFFIRMATION_RE, BPOM_DOUBT_RE, HALAL_AFFIRMATION_RE, HALAL_DOUBT_RE,
     HALAL_IDIOM_OR_UNRELATED_RE, HALAL_NON_DOUBT_RE, HYPOTHETICAL_OTHER_PRODUCT_RE,
     analyze_halal_and_safety_sentences, split_review_sentences,
 )
-
-
-def _is_negated(text_lower: str, start_idx: int) -> bool:
-    """Returns True if the match at start_idx is preceded by a negation cue within the clause."""
-    return bool(NEG_PREFIX_RE.search(text_lower[max(0, start_idx - 44): start_idx]))
 
 
 def split_contrast_clauses(raw_text: str) -> List[str]:
@@ -77,17 +75,23 @@ def _analyze_clause(clause: str) -> List[Tuple[str, str]]:
 
     if KLAIM_PRODUK_RE.search(c_low):
         claim_clean = NEGATED_OVERCLAIM_RE.sub(" ", c_low)
-        unneg_ov = any(not _is_negated(claim_clean, m.start()) for m in re.finditer(r"\bover\s*claim\b", claim_clean))
+        unneg_ov = any(not is_negated(claim_clean, m.start()) for m in re.finditer(r"\bover\s*claim\b", claim_clean))
         hits.add(("Klaim Produk", "concern" if (unneg_ov or KLAIM_CONCERN_RE.search(claim_clean)) else "high_trust"))
 
     safety_scoped = PACKING_DELIVERY_RE.sub(" ", c_low)
-    has_acne_eff = bool(ACNE_EFFICACY_RE.search(safety_scoped))
-    safety_scoped = ACNE_EFFICACY_RE.sub(" ", safety_scoped)
-    adv_m = list(KEAMANAN_ADVERSE_RE.finditer(safety_scoped))
+    has_acne_eff = bool(ACNE_EFFICACY_RE.search(safety_scoped)) and not STOPPED_USE_RE.search(safety_scoped)
+    healed_spans = [m.span() for m in ACNE_EFFICACY_RE.finditer(safety_scoped)] if has_acne_eff else []
+    adv_m = [
+        m for m in KEAMANAN_ADVERSE_RE.finditer(safety_scoped)
+        if not any(start <= m.start() < end for start, end in healed_spans) or is_negated(safety_scoped, m.start())
+    ]
     safe_m = list(KEAMANAN_SAFE_RE.finditer(safety_scoped))
     if adv_m or safe_m:
-        unneg_adv = any(not _is_negated(safety_scoped, m.start()) for m in adv_m)
-        neg_adv = any(_is_negated(safety_scoped, m.start()) for m in adv_m)
+        neg_flags = [is_negated(safety_scoped, m.start()) for m in adv_m]
+        neg_adv = any(neg_flags)
+        unneg_adv = any(
+            not neg and adverse_blames_product(safety_scoped, m.start(), m.end()) for m, neg in zip(adv_m, neg_flags)
+        )
         neg_safe = any(re.search(r"\b(?:tidak|tdk|tak|gak|ga|gk|ngga|nggak|kurang|belum|not)\s*$", safety_scoped[max(0, m.start() - 16): m.start()]) for m in safe_m)
         if unneg_adv or (safe_m and neg_safe):
             hits.add(("Keamanan", "concern"))
@@ -95,9 +99,13 @@ def _analyze_clause(clause: str) -> List[Tuple[str, str]]:
             hits.add(("Keamanan", "high_trust"))
 
     qual_scoped = PACKING_DELIVERY_RE.sub(" ", c_low)
-    if has_acne_eff or KUALITAS_RE.search(qual_scoped):
-        unneg_flaw = any(not _is_negated(qual_scoped, m.start()) for m in KUALITAS_INHERENT_NEG_RE.finditer(qual_scoped))
-        hits.add(("Kualitas", "concern" if (unneg_flaw or KUALITAS_NEGATED_POS_RE.search(qual_scoped)) else "high_trust"))
+    has_flaw = any(
+        flaw_blames_product(qual_scoped, m.start(), m.end()) for m in KUALITAS_INHERENT_NEG_RE.finditer(qual_scoped)
+    ) or any(
+        weak_praise_blames_product(qual_scoped, m.start(), m.end()) for m in KUALITAS_NEGATED_POS_RE.finditer(qual_scoped)
+    )
+    if has_flaw or has_acne_eff or KUALITAS_RE.search(qual_scoped):
+        hits.add(("Kualitas", "concern" if has_flaw else "high_trust"))
 
     order_key = {a: i for i, a in enumerate(ALL_COMMUNICATION_ASPECTS)}
     return sorted(hits, key=lambda pair: (order_key[pair[0]], pair[1]))

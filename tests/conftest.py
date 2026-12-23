@@ -44,12 +44,18 @@ def open_page(browser, live_url):
     """Returns open(route, width) giving a settled page that records console and layout-shift data."""
     pages = []
 
+    def record_own_error(page, msg) -> None:
+        """Keeps console errors from this app; a flaky external font download says nothing about it."""
+        source = str((msg.location or {}).get("url") or "")
+        if msg.type == "error" and (not source.startswith("http") or source.startswith(live_url)):
+            page.errors.append(msg.text)
+
     def _open(route: str, width: int, before=None):
         page = browser.new_page(viewport={"width": width, "height": WIDTHS[width]})
         page.set_default_timeout(10_000)
         page.errors = []
         page.on("pageerror", lambda exc: page.errors.append(str(exc)))
-        page.on("console", lambda msg: page.errors.append(msg.text) if msg.type == "error" else None)
+        page.on("console", lambda msg: record_own_error(page, msg))
         if before:
             before(page)
         page.goto(live_url + route)
