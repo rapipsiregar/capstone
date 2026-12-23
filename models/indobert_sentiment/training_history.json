@@ -1,0 +1,56 @@
+{
+  "target": "sentiment",
+  "base_model": "indobenchmark/indobert-base-p1",
+  "splits_dir": "data/used/splits",
+  "label_source": "silver label dari rubrik teks, bukan label manusia",
+  "train_samples": 13633,
+  "train_samples_5_brands": 13633,
+  "train_samples_archive": 0,
+  "val_samples": 1948,
+  "loss_function": "Class-Weighted Focal Loss (Persamaan 5)",
+  "class_weights": {
+    "Negatif": 11.3325,
+    "Netral": 5.5554,
+    "Positif": 0.3661
+  },
+  "optimizer": "AdamW",
+  "max_length": 128,
+  "learning_rate": 2e-05,
+  "batch_size": 16,
+  "dropout": 0.3,
+  "gamma": 2.0,
+  "min_epochs": 3,
+  "max_epochs": 5,
+  "patience": 1,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "max_grad_norm": 1.0,
+  "seed": 42,
+  "epochs_run": 3,
+  "best_epoch": 2,
+  "best_val_macro_f1": 0.6779,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.48443,
+      "val_accuracy": 0.9266,
+      "val_macro_f1": 0.5094,
+      "duration_sec": 487.8
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.35524,
+      "val_accuracy": 0.9328,
+      "val_macro_f1": 0.6779,
+      "duration_sec": 276.5
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.23599,
+      "val_accuracy": 0.9317,
+      "val_macro_f1": 0.6721,
+      "duration_sec": 200.2
+    }
+  ],
+  "training_time_sec": 964.5
+}

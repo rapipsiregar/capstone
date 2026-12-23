@@ -60,5 +60,60 @@
       "mean_confidence_drop": 0.4916,
       "positive_faithfulness_rate": 0.8667
     }
+  },
+  "sentiment": {
+    "model_name": "indobenchmark/indobert-base-p1 (fine-tuned, single-task)",
+    "model_dir": "models/indobert_sentiment",
+    "loss_function": "Class-Weighted Focal Loss (Persamaan 5)",
+    "label_source": "silver label dari rubrik teks, bukan label manusia",
+    "splits_dir": "data/used/splits",
+    "num_test_samples": 3896,
+    "labels": [
+      "Negatif",
+      "Netral",
+      "Positif"
+    ],
+    "accuracy": 0.9276,
+    "confusion_matrix": [
+      [
+        51,
+        52,
+        9
+      ],
+      [
+        17,
+        126,
+        93
+      ],
+      [
+        0,
+        111,
+        3437
+      ]
+    ],
+    "macro_precision": 0.7191,
+    "macro_recall": 0.6527,
+    "macro_f1": 0.6722,
+    "per_class": {
+      "Negatif": {
+        "precision": 0.75,
+        "recall": 0.4554,
+        "f1": 0.5667,
+        "support": 112
+      },
+      "Netral": {
+        "precision": 0.436,
+        "recall": 0.5339,
+        "f1": 0.48,
+        "support": 236
+      },
+      "Positif": {
+        "precision": 0.9712,
+        "recall": 0.9687,
+        "f1": 0.9699,
+        "support": 3548
+      }
+    },
+    "target_85_met": false
   }
 }
